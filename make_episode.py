@@ -212,7 +212,7 @@ def main():
     q.stdin.close()
     q.wait()
     out = HERE / "out" / (name + ("_draft" if a.draft else "") + ".mp4")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent), "-i", str(wav), "-c:v", "copy", "-af", "loudnorm=I=-15:TP=-2:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent), "-i", str(wav), "-c:v", "copy", "-af", "loudnorm=I=-15:TP=-2:LRA=11,aresample=48000,alimiter=limit=0.75:level=false", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                     "-t", f"{total:.3f}", "-movflags", "+faststart", str(out)], check=True)
     print(f"{out.relative_to(HERE)} ready: {total:.1f} s, {OW}x{OH}, {(time.time() - t0) / 60:.1f} min")
 
