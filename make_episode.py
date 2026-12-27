@@ -20,10 +20,14 @@ import engine as E
 import geo as G
 import sound
 import text as T
+import voice as V
 
 HERE = Path(__file__).parent
 FPS, SUBS, SHUTTER = 24, 4, .5
-END = 1.7                       # seconds of "tomorrow" card
+END = 2.2                       # seconds of "tomorrow" card
+CAST = dict(mara=("af_heart", .90, "near"), radio=("am_michael", .84, "radio"),           # who: (voice, speed, sound)
+            whisper=({"af_heart": .55, "af_nicole": .45}, .88, "near"), scared=({"af_heart": .8, "af_nicole": .2}, 1.02, "near"),
+            tender=({"af_heart": .8, "af_nicole": .2}, .84, "near"))
 
 
 def load(day):
@@ -35,6 +39,28 @@ def load(day):
         assert s["beat"] in B.BEATS, f"unknown beat {s['beat']}"
         for a, b, _ in s.get("caps", []):
             assert 0 <= a < b <= s["len"] + .01, f"caption outside its scene: {s['beat']} {a}-{b}"
+    return ep
+
+
+def record(ep):
+    """Say every line, stretch scenes that are too short, and work out the captions."""
+    (HERE / "work").mkdir(exist_ok=True)
+    for s in ep["scenes"]:
+        s["said"], last = [], 0
+        for at, tx, *who in s.get("vo", []):
+            name, speed, how = CAST[who[0] if who else "mara"]
+            key = hashlib.md5(repr((tx, name, speed, V.NAMES)).encode() + (HERE / "voice.py").read_bytes()).hexdigest()[:12]
+            f = HERE / "work" / f"voice_{key}.npz"
+            if not f.exists():
+                y, w = V.speak(tx, name, speed)
+                np.savez(f, y=y.astype(np.float32), w=json.dumps([{k: float(q[k]) if k[0] == "t" and k != "tail" else q[k] for k in ("show", "tail", "hot", "t0", "t1")} for q in w]))
+            z = np.load(f)
+            y, w = z["y"].astype(float), json.loads(str(z["w"]))
+            at = max(at, last + .25)              # never talk over the line before
+            last = at + len(y) / V.RATE
+            s["said"].append((at, y, how, V.chunks(w)))
+        if last + .45 > s["len"]:
+            s["len"] = float(np.ceil((last + .45) * 4) / 4)
     return ep
 
 
@@ -84,11 +110,18 @@ def check_path(W, scenes):
 
 def words(img, ep, s, t, first, W, H):
     """Captions on top of one frame."""
-    if first and t < 3.0:
-        a = B.ease(t, .02, .25) * (1 - B.ease(t, 2.4, 2.9))
+    if first and t < 2.6 and not s.get("late_title"):
+        a = B.ease(t, .02, .25) * (1 - B.ease(t, 2.1, 2.5))
         T.paste(img, T.title(ep["day"], ep["title"], W, H), H * .36, a, 1 + .03 * t)
     elif s.get("clock") or s.get("temp"):
-        T.paste(img, T.status(ep["day"], s.get("clock", ""), s.get("temp", ""), W, H), H * .095, B.ease(t, 0, .3) if not first else B.ease(t, 3, 3.4))
+        T.paste(img, T.status(ep["day"], s.get("clock", ""), s.get("temp", ""), W, H), H * .095, B.ease(t, 0, .3) if not first else B.ease(t, 2.6, 3.))
+    for at, y, how, ch in s.get("said", []):
+        for i, (a, b, ws) in enumerate(ch):
+            z = ch[i + 1][0] if i + 1 < len(ch) and ch[i + 1][0] - b < .5 else b + .30
+            if at + a <= t < at + z:
+                on = max((j for j, w in enumerate(ws) if t >= at + w["t0"]), default=0)
+                q = min((t - at - a) / .10, 1)
+                T.paste(img, T.spoken(tuple((w["show"], w["hot"]) for w in ws), on, W, H), H * .235, min(q * 1.4, 1), .93 + .07 * q)
     for a, b, tx in s.get("caps", []):
         if a <= t < b:
             q = min((t - a) / .13, 1)
@@ -116,7 +149,7 @@ def main():
     p.add_argument("--draft", action="store_true")
     p.add_argument("--at", type=float, default=.6, help="for --stills: how far into each scene, 0 to 1")
     a = p.parse_args()
-    ep = load(a.day)
+    ep = record(load(a.day))
     name = f"day_{a.day:03d}"
     (HERE / "out").mkdir(exist_ok=True)
     t0 = time.time()
@@ -145,7 +178,7 @@ def main():
     parts = []
     done, frames = 0, sum(round(s["len"] * FPS) for s in scenes)
     for i, s in enumerate(scenes):
-        look = {k: v for k, v in s.items() if k not in ("caps", "clock", "temp", "sfx", "mood")}
+        look = {k: v for k, v in s.items() if k not in ("caps", "clock", "temp", "sfx", "mood", "vo", "said")}
         key = hashlib.md5(code + repr((look, ep["world"], ep.get("props"), i, w, float(starts[i]))).encode()).hexdigest()[:10]
         f = work / f"{name}_{i:02d}_{key}.mp4"
         n = round(s["len"] * FPS)
@@ -162,7 +195,7 @@ def main():
         parts.append(f)
         print(f"scene {i + 1}/{len(scenes)} {s['beat']} ready, {done}/{frames} frames, {(time.time() - t0) / 60:.1f} min", flush=True)
     wav = work / f"{name}.wav"
-    sound.make(ep, starts, total, wav)
+    sound.make(ep, starts, total, wav, [(a0 + at, y, how) for s, a0 in zip(scenes, starts) for at, y, how, _ in s["said"]])
     silent = work / f"{name}_silent.mp4"
     q = pipe(silent, OW, OH, 21, "medium", "-maxrate", "16M", "-bufsize", "32M")
     for i, (s, f) in enumerate(zip(scenes, parts)):
@@ -174,7 +207,7 @@ def main():
     for j in range(round(END * FPS)):                        # tomorrow card
         im = Image.new("RGB", (OW, OH), (4, 5, 7))
         t = j / FPS
-        T.paste(im, T.title(ep["day"] + 1, "TOMORROW", OW, OH), OH * .46, B.ease(t, .1, .35), 1 + .02 * t)
+        T.paste(im, T.title(ep["day"] + 1, ep.get("next", "TOMORROW"), OW, OH), OH * .46, B.ease(t, .1, .35), 1 + .02 * t)
         q.stdin.write(im.tobytes())
     q.stdin.close()
     q.wait()

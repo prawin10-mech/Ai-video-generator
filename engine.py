@@ -12,7 +12,7 @@ if not LIB.exists() or LIB.stat().st_mtime < SRC.stat().st_mtime:
     subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-fopenmp", "-shared", "-fPIC", str(SRC), "-o", str(LIB), "-lm"], check=True)
 L = ct.CDLL(str(LIB))
 FIELDS = """w h jx jy fov time seed exposure pos:3 R:9 sun:3 suncol:3 ambup:3 ambdn:3 zenith:3 horizon:3 glow:3 disc stars aurora clouds
-fogdens fograys snow wet lpos:3 lcol:3 lrad torch tcol:3 fire:3 firesize focus focusfull blur far ao melt""".split()
+fogdens fograys snow wet lpos:3 lcol:3 lrad torch tcol:3 fire:3 firesize focus focusfull blur far ao melt wind""".split()
 SLOT, n = {}, 0
 for f in FIELDS:
     a, _, k = f.partition(":")
@@ -60,7 +60,7 @@ def night(moon=1.):
 
 
 def dusk():
-    return dict(sun=[-.55, .13, .82], suncol=[1.75, .74, .30], ambup=[.20, .24, .36], ambdn=[.11, .085, .09], zenith=[.075, .13, .27], horizon=[.42, .31, .30],
+    return dict(sun=[-.55, .13, .82], suncol=[1.75, .82, .38], ambup=[.21, .25, .34], ambdn=[.10, .09, .09], zenith=[.10, .16, .27], horizon=[.46, .37, .32],
                 glow=[1.15, .50, .17], disc=5., stars=.12, aurora=0., clouds=.75, fogdens=.015, fograys=1.1, exposure=1.)
 
 
@@ -71,7 +71,7 @@ def day():
 
 def storm():
     return dict(sun=[-.4, .8, .45], suncol=[.10, .11, .13], ambup=[.30, .34, .40], ambdn=[.15, .16, .18], zenith=[.20, .23, .28], horizon=[.36, .40, .45],
-                glow=[.03, .03, .03], disc=0., stars=0., aurora=0., clouds=1., fogdens=.060, fograys=.2, exposure=.95)
+                glow=[.03, .03, .03], disc=0., stars=0., aurora=0., clouds=1., fogdens=.060, fograys=.2, exposure=.95, wind=2.6)
 
 
 def blend(a, b, t):
@@ -84,7 +84,7 @@ def blend(a, b, t):
 
 
 BASE = dict(fov=74, time=0, exposure=1, snow=0, wet=0, lrad=0, lpos=[0, 0, 0], lcol=[0, 0, 0], torch=0, tcol=[1., .93, .80], fire=[0, 0, 0], firesize=0,
-            focus=9., focusfull=40., blur=.0045, far=62., ao=.95, melt=0)
+            focus=9., focusfull=40., blur=.0045, far=62., ao=.95, melt=0, wind=.7)
 
 
 class Stage:
@@ -138,6 +138,6 @@ class Stage:
         if cm:
             L.cube_free(cm)
         out = np.zeros((h, w, 3), np.uint8)
-        p = {**dict(blur=st["blur"], bloom=.9, vig=.42, grain=.010, sat=1.02, tint=(1, 1, 1), lids=0, fade=0, red=0), **post}
+        p = {**dict(blur=st["blur"], bloom=.55, vig=.36, grain=.007, sat=.90, tint=(1, 1, 1), lids=0, fade=0, red=0), **post}
         L.develop(_p(acc), w, h, p["blur"], p["bloom"], p["vig"], p["grain"], p["sat"], _p(F(p["tint"])), p["lids"], p["fade"], p["red"], number + 1, out.ctypes.data_as(ct.POINTER(ct.c_uint8)))
         return out

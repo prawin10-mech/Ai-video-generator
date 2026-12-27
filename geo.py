@@ -3,7 +3,7 @@ from functools import lru_cache
 import numpy as np
 from skimage.measure import marching_cubes
 
-GROUND, BARK, LEAF, CLOTH, SMOOTH, STONE, PELT, LITTER, TREE, NEEDLE, WATER, GLOW, LEATHER, METAL, SNOWM = range(15)
+GROUND, BARK, LEAF, CLOTH, SMOOTH, STONE, PELT, LITTER, TREE, NEEDLE, WATER, GLOW, LEATHER, METAL, SNOWM, PAINT = range(16)
 
 
 def hexc(h):
@@ -67,6 +67,14 @@ def noise(x, y):
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
     a, b, c, d = xi & 255, yi & 255, (xi + 1) & 255, (yi + 1) & 255
     return (_tab[a, b] * (1 - fx) + _tab[c, b] * fx) * (1 - fy) + (_tab[a, d] * (1 - fx) + _tab[c, d] * fx) * fy
+
+
+def pin(m, axis="z"):
+    """Remember where each point sits on the object, so its texture moves with it."""
+    x, y, z = np.moveaxis(m.V, -1, 0)
+    U = np.stack([x + .6 * y, z], -1) if axis == "z" else np.stack([x + .6 * z, y], -1)
+    keep = (m.M == CLOTH)[:, None, None]
+    return Mesh(m.V, m.N, m.K, m.M, np.where(keep, m.U, U + 3.))
 
 
 # ---------------------------------------------------------------- shapes
@@ -190,7 +198,15 @@ def _glove(curl, thumb, point):
         for a, b, r0, r1 in segs:
             hand = _smin(hand, _cap(P, a, b, r0, r1), .0035)
         return hand + .0006 * np.sin(P[..., 2] * 420) * np.sin(P[..., 0] * 390)
-    return solid(f, (-.10, -.125, -.035), (.066, .035, .205), .0032, GLOVE, LEATHER)
+    m = solid(f, (-.10, -.125, -.035), (.066, .035, .205), .0030, GLOVE, LEATHER)
+    c, n = m.V.mean(1), m.N.mean(1)
+    palm = np.clip(n[:, 1] * 2.2 + .15, 0, 1)[:, None]                 # tan leather palm, dark woven back
+    seam = (np.abs(n[:, 1]) < .12)[:, None] * .45
+    knuckle = np.exp(-((c[:, 2] - .088) / .011) ** 2)[:, None] * (1 - palm) * .55
+    k = hexc("#26292D") * (1 - palm) + hexc("#8A5E35") * palm
+    m = pin(m)
+    m.K = ((k * (1 - knuckle) + hexc("#4A4E54") * knuckle) * (1 - seam)).astype(np.float32)
+    return m
 
 
 def hand(side, pos, fwd, up=(0, 1, 0), curl=.2, thumb=.3, point=0., elbow=None, sleeve=WOOL):
@@ -207,7 +223,9 @@ def hand(side, pos, fwd, up=(0, 1, 0), curl=.2, thumb=.3, point=0., elbow=None, 
     mid = w - f * .12
     c = (1 - s) ** 2 * w + 2 * s * (1 - s) * mid + s * s * e
     rad = np.interp(s[:, 0], [0, .06, .10, .3, 1], [.036, .039, .036, .043, .062]) * (1 + .05 * np.sin(s[:, 0] * 46 + side))
-    out.append(tube(c, rad, sleeve, CLOTH, 26, .02, side, uv=(26, 95)))
+    out.append(tube(c, rad, sleeve, CLOTH, 30, .02, side, uv=(30, 105)))
+    cuff = np.stack([c[0] * (1 - q) + c[1] * q for q in (-.25, .2, .8, 1.5)])     # ribbed glove cuff
+    out.append(tube(cuff, [.0385, .0425, .0425, .038], hexc("#1D1F22"), CLOTH, 40, .0, 0, uv=(40, 20)))
     return join(out)
 
 
@@ -235,7 +253,7 @@ class World:
     def y(self, x, z):
         x, z = np.asarray(x, float), np.asarray(z, float)
         d = np.abs(x - path_x(z))
-        g = (noise(x * .16 + 9 + self.seed, z * .16) - .5) * 1.9 * np.clip((d - 1) / 5, 0, 1) + (noise(x * .8, z * .8) - .5) * .14 + .20 * np.clip((d - .7) / 1.2, 0, 1)
+        g = (noise(x * .16 + 9 + self.seed, z * .16) - .5) * 1.9 * np.clip((d - 1) / 5, 0, 1) + (noise(x * .8, z * .8) - .5) * .14 + (noise(x * 2.1 + 5, z * 1.9) - .5) * .075 * np.clip(np.hypot(x - CAMP[0], z - CAMP[2]) / 2 - .4, 0, 1) + .20 * np.clip((d - .7) / 1.2, 0, 1)
         c = np.hypot(x - CAMP[0], z - CAMP[2])
         g = g * np.clip((c - 1.2) / 3, 0, 1)
         if self.stream is not None:
@@ -267,6 +285,35 @@ class World:
             up = np.zeros(x.shape + (3,)); up[..., 1] = 1
             self.solid.append(grid(np.stack([x, 0 * x - .34, z], -1), up, hexc("#20343A") * .6, WATER))
 
+    def _deadfall(self, rng):
+        """Fallen trunks, broken branches, pine cones, young trees and drifts."""
+        for _ in range(26):
+            z, sd = rng.uniform(-6, 92), rng.choice([-1, 1])
+            p = self.at(sd * rng.uniform(2.6, 9), z)
+            if np.hypot(p[0] - CAMP[0], p[2] - CAMP[2]) < 4.5:
+                continue
+            a, L, r = rng.uniform(0, np.pi), rng.uniform(1.6, 5), rng.uniform(.07, .2)
+            d = np.array([np.cos(a), 0, np.sin(a)])
+            q = [p + d * L * k for k in np.linspace(-.5, .5, 7)]
+            q = np.array([[v[0], float(self.y(v[0], v[2])) + r * .75, v[2]] for v in q])
+            if (np.abs(q[:, 0] - path_x(q[:, 2])) < 1.2).any():
+                continue
+            self.solid.append(capped(q, r * np.linspace(1.1, .75, 7), np.ones(3) * .85, TREE, 14, .08, a))
+            for k in range(4):
+                b = q[rng.integers(1, 6)]
+                e = unit(np.array([rng.normal(), rng.uniform(.3, 1), rng.normal()]))
+                self.solid.append(tube([b, b + e * .25, b + e * rng.uniform(.35, .8)], [r * .22, r * .15, .006], np.ones(3) * .8, TREE, 5))
+        for _ in range(90):
+            z = rng.uniform(-8, 92)
+            p = self.at(rng.normal(0, 3.2), z, .02)
+            s = rng.uniform(.016, .030)
+            self.solid.append(ball(p, [s, s, s * 1.6], BROWN * rng.uniform(.35, .8), STONE, 7, 1.2, rng.uniform(0, 99)).moved())
+        for _ in range(46):
+            z = rng.uniform(-6, 92)
+            p = self.at(rng.choice([-1, 1]) * rng.uniform(1.7, 8), z)
+            if np.hypot(p[0] - CAMP[0], p[2] - CAMP[2]) > 3.6 and self.kind in ("pine", "mixed"):
+                self.solid.append(pine(rng, .03, 99., rng.uniform(.7, 2.4)).moved(t=p))
+
     def _forest(self, rng, n_leaves, bushes, snow):
         L = 24.
         spots, kinds = [], []
@@ -277,7 +324,7 @@ class World:
                 spots.append((x, z, r))
                 kinds.append(self.kind if self.kind != "mixed" else rng.choice(["pine", "pine", "autumn", "bare"]))
         trees = [pine(rng, r, abs(x)) if k == "pine" else broadleaf(rng, r, 0 if k == "bare" else 5) for (x, z, r), k in zip(spots, kinds)]
-        ferns = [(rng.choice([-1, 1]) * (1.1 + rng.exponential(2.)), rng.uniform(0, L), fern(rng, rng.uniform(.4, .85), snow)) for _ in range(bushes)]
+        ferns = [(rng.choice([-1, 1]) * (1.1 + rng.exponential(2.)), rng.uniform(0, L), fern(rng, rng.uniform(.4, .85), snow)) for _ in range(int(bushes * (1 - .75 * snow)))]
         shrubs = [(rng.choice([-1, 1]) * (1.5 + rng.exponential(3.)), rng.uniform(0, L), shrub(rng)) for _ in range(16)]
         for i, z0 in enumerate(np.arange(-30, 100, L)):
             s = 1 if i % 2 else -1
@@ -301,7 +348,11 @@ class World:
         x, z, n = x[keep], z[keep], keep.sum()
         a, b = random_axes(rng, n, .05, .115, .32)
         col = leaf_colors(rng, n) * (.9 if self.kind in ("autumn", "mixed") else .5)
-        self.solid.append(leaf_mesh(np.stack([x, self.y(x, z) + rng.uniform(.004, .05, n), z], 1), a, b, col, LITTER, rng.random(n) < .4))
+        if self.kind == "pine":
+            n = 0
+        if n:
+            self.solid.append(leaf_mesh(np.stack([x, self.y(x, z) + rng.uniform(.004, .05, n), z], 1), a, b, col, LITTER, rng.random(n) < .4))
+        self._deadfall(rng)
         for _ in range(330):
             z = rng.uniform(-8, 90)
             p = self.at(rng.normal(0, 2.4), z, .015)
@@ -391,16 +442,21 @@ def broadleaf(rng, r, per_tip=5):
     return join(out)
 
 
-def pine(rng, r, clear=99.):
+def pine(rng, r, clear=99., young=0.):
     """Spruce: rings of drooping boughs, each bough a few cards that the engine cuts into needles."""
-    H = rng.uniform(9, 17)
+    H = young or rng.uniform(9, 17)
     t, pts, trunk = _trunk(rng, r * .85, H, .93)
+    if young:
+        pts[:, [0, 2]] *= .15
+        trunk = tube(pts, r * (1.05 - np.clip(t, 0, 1)), np.ones(3), TREE, 6)
     out, V, U, K = [trunk], [], [], []
     h, spread = rng.uniform(.9, 2.6), rng.uniform(1.5, 2.2) * (.7 + r)
     if clear < 4.4:                          # trees beside the trail keep their low boughs off it
         h, spread = rng.uniform(2.3, 3.2), min(spread, clear - .9)
     tone = PINE * rng.uniform(.7, 1.25)
-    for d in range(5):                       # dead lower sticks
+    if young:
+        h, spread = .08 * H, .42 * H ** .7
+    for d in range(0 if young else 5):                       # dead lower sticks
         a, hh = rng.uniform(0, 6.28), rng.uniform(.5, h + .8)
         p = np.array([np.interp(hh / H, t, pts[:, j]) for j in range(3)])
         o = np.array([np.cos(a), rng.uniform(-.25, .1), np.sin(a)])
@@ -426,7 +482,7 @@ def pine(rng, r, clear=99.):
                     u4 = [(19.05, v0), (20.95, v0), (20.95, v1), (19.05, v1)]
                     for tri in ((0, 1, 2), (0, 2, 3)):
                         V.append([c4[j] for j in tri]); U.append([u4[j] for j in tri]); K.append(tone * rng.uniform(.75, 1.25))
-        h += rng.uniform(.26, .42) * (1.15 - .4 * h / H)
+        h += rng.uniform(.26, .42) * (1.15 - .4 * h / H) * (.38 if young else 1)
     V = np.array(V)
     N = unit(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]))
     N *= np.where(N[:, 1:2] < 0, -1, 1)
@@ -470,7 +526,7 @@ def fern(rng, size, snow=0.):
 def stick(rng, length=.6, r=.012):
     s = np.linspace(-.5, .5, 5)
     p = np.stack([s * 0, s * 0, s * length], 1) + rng.normal(0, .012, (5, 3)) * [1, 1, 0]
-    return capped(p, r * rng.uniform(.75, 1.1, 5), np.ones(3) * rng.uniform(.7, 1.1), BARK, 8, .06, rng.uniform(0, 6))
+    return pin(capped(p, r * rng.uniform(.75, 1.1, 5), np.ones(3) * rng.uniform(.7, 1.1), BARK, 8, .06, rng.uniform(0, 6)))
 
 
 @lru_cache(32)
@@ -490,8 +546,8 @@ def firepit(seed=2, lit=True):
     out = []
     for i in range(12):
         a = i / 12 * 6.283 + rng.normal(0, .06)
-        s = rng.uniform(.065, .10)
-        out.append(ball([np.cos(a) * .40, s * .45, np.sin(a) * .40], [s * 1.2, s * .85, s], hexc("#777066") * rng.uniform(.5, .9), STONE, 12, .8, rng.uniform(0, 99)))
+        s = rng.uniform(.06, .105)
+        out.append(ball([np.cos(a) * .40, s * .40, np.sin(a) * .40], [s * rng.uniform(1, 1.4), s * rng.uniform(.7, 1), s * rng.uniform(.9, 1.2)], hexc("#66615A") * rng.uniform(.35, .75), STONE, 16, 1.15, rng.uniform(0, 99)))
     out.append(ball([0, -.02, 0], [.33, .05, .33], DARK * .5, GROUND, 12, .3))
     for i in range(9):
         a = i * 2.4 + rng.normal(0, .2)
@@ -523,12 +579,12 @@ def knife():
     top = np.interp(z, [0, .07, .115], [.011, .010, .001])
     V = np.stack([np.stack([0 * z, top, z], 1), np.stack([0 * z + .0016, top * .4, z], 1), np.stack([0 * z, -h, z], 1), np.stack([0 * z - .0016, top * .4, z], 1), np.stack([0 * z, top, z], 1)], 1)
     N = np.stack([np.tile([.6, .6, 0], (9, 1)), np.tile([1., .1, 0], (9, 1)), np.tile([.9, -.4, 0], (9, 1)), np.tile([-1., .1, 0], (9, 1)), np.tile([-.6, .6, 0], (9, 1))], 1)
-    return join([grid(V, N, hexc("#C9CCD0"), METAL), capped([[0, 0, -.105], [0, .001, -.05], [0, 0, 0]], [.0125, .0115, .0125], np.array([1.2, .8, .6]), BARK, 12)])
+    return pin(join([grid(V, N, hexc("#C9CCD0"), METAL), capped([[0, 0, -.105], [0, .001, -.05], [0, 0, 0]], [.0125, .0115, .0125], np.array([1.2, .8, .6]), BARK, 12)]))
 
 
 @lru_cache(32)
 def ferro():
-    return join([capped([[0, 0, 0], [0, 0, .075]], [.0045, .0045], hexc("#4A4C50"), METAL, 12), capped([[0, 0, -.045], [0, 0, .002]], [.010, .009], hexc("#D96A1E"), SMOOTH, 14)])
+    return pin(join([capped([[0, 0, 0], [0, 0, .075]], [.0045, .0045], hexc("#4A4C50"), METAL, 12), capped([[0, 0, -.045], [0, 0, .002]], [.010, .009], hexc("#D96A1E"), SMOOTH, 14)]))
 
 
 @lru_cache(32)
@@ -540,7 +596,7 @@ def radio(on=False):
     for i in range(6):
         out.append(box([.040, .0022, .003], k * .35, SMOOTH).moved(t=[0, -.045 + i * .0085, -.0165]))
     out.append(ball([-.022, .054, -.0165], .0028, np.array([3., .12, .05]) * (1 if on else .05), GLOW, 7))
-    return join(out)
+    return pin(join(out), "y")
 
 
 @lru_cache(32)
@@ -552,27 +608,37 @@ def plane():
     rng = np.random.default_rng(5)
     body = tube(np.stack([0 * z, .12 * z ** 1.1 * .4, z], 1), r * (1 + .035 * np.interp(z, np.linspace(0, 5.4, 26), rng.normal(size=26)) * (z < 1.6)), white, SMOOTH, 72)
     c = body.V.mean(1)
+    c = np.tile((c[:len(c) // 2] + c[len(c) // 2:]) / 2, (2, 1))
     ang = np.arctan2(c[:, 1] - .048 * c[:, 2] ** 1.1, np.abs(c[:, 0]))
     stripe = np.abs(ang - .04) < .19
     body.K = np.where(stripe[:, None], red, body.K).astype(np.float32)
+    x, y, z = np.moveaxis(body.V, -1, 0)
+    aa = np.arctan2(np.abs(x), y - .048 * np.clip(z, 0, 9) ** 1.1)
+    body = Mesh(body.V, body.N, body.K, PAINT, np.stack([aa * .6 + .1, z + .07], -1))
+    skin = lambda m: Mesh(m.V, m.N, m.K, PAINT, np.stack([m.V[..., 0] + m.V[..., 1] * .5 + 5.1, m.V[..., 2] + 3.13], -1))
     fin = lambda pts, col: Mesh(np.array([[pts[0], pts[1], pts[2]], [pts[0], pts[2], pts[3]]]), np.tile([1., .2, 0], (2, 3, 1)), col, SMOOTH)
-    parts = [body]
+    parts, flat = [body], []
     for dx in (-.02, .02):
-        parts.append(fin([[dx, .5, 4.3], [dx, 1.65, 5.1], [dx, 1.65, 5.6], [dx, .4, 5.45]], red))
+        flat.append(fin([[dx, .5, 4.3], [dx, 1.65, 5.1], [dx, 1.65, 5.6], [dx, .4, 5.45]], red))
     for s in (-1, 1):
         q = Mesh(np.array([[[0, .42, 4.6], [s * 1.35, .46, 5.0], [s * 1.35, .46, 5.4]], [[0, .42, 4.6], [s * 1.35, .46, 5.4], [0, .42, 5.4]]]), np.tile([0, 1., 0], (2, 3, 1)), white, SMOOTH)
-        parts.append(q)
+        flat.append(q)
         for wz in (1.0, 1.55, 2.1):
             parts.append(box([.03, .26, .34], hexc("#0C1014"), SMOOTH, .3).moved(rot(0, 0, s * 18), [s * np.interp(wz, [0, .3, 1.4, 2.4], [.42, .58, .66, .58]) * .905, .33, wz]))
     wing = np.array([[.3, .55, .9], [3.1, .62, 1.2], [3.3, .60, 1.7], [2.7, .58, 2.0], [.3, .55, 2.1]])
     for k in range(1, 4):
         for dy in (0, -.09):
-            parts.append(Mesh((np.array([[wing[0], wing[k], wing[k + 1]]]) + [0, dy, 0]), np.tile([0, 1. if dy == 0 else -1, 0], (1, 3, 1)), white * .95, SMOOTH))
-    for i in range(9):                    # torn metal
-        a = i / 9 * 6.28
+            flat.append(Mesh((np.array([[wing[0], wing[k], wing[k + 1]]]) + [0, dy, 0]), np.tile([0, 1. if dy == 0 else -1, 0], (1, 3, 1)), white * .95, SMOOTH))
+    parts += [skin(m) for m in flat]
+    lead = tube([[.3, .505, .9], [1.7, .54, 1.04], [3.1, .575, 1.2]], [.055, .05, .04], white * .95, SMOOTH, 14)     # rounded wing edges
+    trail = tube([[.3, .505, 2.1], [2.7, .535, 2.0], [3.3, .555, 1.7]], [.045, .045, .045], white * .9, SMOOTH, 12)
+    parts += [skin(lead), skin(trail)]
+    parts.append(ball([0, 0, .10], [.41, .41, .03], hexc("#0B0C0E"), LEATHER, 12))
+    for i in range(34):                   # torn metal
+        a = i / 34 * 6.28 + rng.normal(0, .05)
         p = np.array([np.cos(a) * .45, np.sin(a) * .45, 0])
-        q = p * rng.uniform(1.1, 1.7) + [0, 0, -rng.uniform(.15, .6)]
-        w = np.array([-np.sin(a), np.cos(a), 0]) * .12
+        q = p * rng.uniform(.75, 1.25) + [0, 0, -rng.uniform(.02, .22) * (1 + 2 * (rng.random() < .12))]
+        w = np.array([-np.sin(a), np.cos(a), 0]) * .045
         parts.append(Mesh([[p - w, p + w, q]], [[unit(p)] * 3], white * .5, METAL))
     return join(parts)
 
@@ -629,10 +695,116 @@ def wolf(step=0):
     d = unit(n * .55 + np.array([0, -.35, -.9]) + rng.normal(0, .18, (len(i), 3)))
     tip = p + d * (rng.uniform(.03, .085, len(i)) * thick)[:, None]
     w = unit(np.cross(d, n)) * .0045
-    return join([body, Mesh(np.stack([p - w, p + w, tip], 1), np.repeat(n[:, None], 3, 1), hexc("#6A635A") * rng.uniform(.25, .85, (len(i), 1)), PELT)])
+    return pin(join([body, Mesh(np.stack([p - w, p + w, tip], 1), np.repeat(n[:, None], 3, 1), hexc("#6A635A") * rng.uniform(.25, .85, (len(i), 1)), PELT)]))
 
 
 @lru_cache(32)
 def eyes(bright=1., gap=.056, size=.0145):
     c = np.array([1.9, 1.25, .30]) * bright
     return join([ball([s * gap, .925, .618], size, c, GLOW, 8) for s in (-1, 1)])
+
+
+# ---------------------------------------------------------------- story props
+def tracks(W, z0, z1, side=0., drift=0., gap=.68, seed=3):
+    """Boot prints in the snow, from z0 to z1. drift moves them sideways as they go."""
+    rng = np.random.default_rng(seed)
+    out, z, i, d = [], z0, 0, np.sign(z1 - z0)
+    prof = np.array([[.001, .003], [.55, .004], [.82, .010], [.95, .030], [1.10, .036], [1.32, .020], [1.55, -.004]])
+    while (z1 - z) * d > 0:
+        x = side + drift * (z - z0) / (z1 - z0)
+        yaw = np.degrees(np.arctan2(float(path_x(z + d * .4)) - float(path_x(z)) + drift * .4 / abs(z1 - z0), .4 * d)) + (6 if i % 2 else -6) + rng.normal(0, 3)
+        for part, (oz, sx, sz) in enumerate(((.055, .048, .085), (-.085, .038, .048))):
+            m = lathe(prof * [1, 1], (.5, .5, .5), SNOWM, 18)
+            q = np.hypot(m.V[..., 0], m.V[..., 2]).mean(1)
+            m.K = (np.array([.27, .31, .40]) + np.array([.50, .50, .48]) * np.clip((q - .75) / .35, 0, 1)[:, None]).astype(np.float32)
+            m.V = m.V * np.array([sx, 1, sz], np.float32)
+            m.N = unit(m.N * np.array([.6, 1, .6])).astype(np.float32)
+            m.N *= np.sign(m.N[..., 1:2] + 1e-9)
+            p = W.at(x + (.10 if i % 2 else -.10), z)
+            R = rot(yaw)
+            out.append(m.moved(R, p + R @ [0, 0, oz] + [0, .012, 0]))
+        z += d * gap * rng.uniform(.92, 1.08)
+        i += 1
+    return join(out)
+
+
+def _line(pts, w, col, y=.0009):
+    p = np.asarray(pts, float)
+    d = unit(np.gradient(p, axis=0))
+    n = np.stack([-d[:, 1], d[:, 0]], 1) * w / 2
+    a, b = p - n, p + n
+    f = lambda q: np.stack([q[:, 0], q[:, 1], np.full(len(q), -y)], 1)
+    a, b = f(a), f(b)
+    V = np.concatenate([np.stack([a[:-1], b[:-1], b[1:]], 1), np.stack([a[:-1], b[1:], a[1:]], 1)])
+    return Mesh(V, np.tile([0., 0, -1], (len(V), 3, 1)), col, LEATHER)
+
+
+@lru_cache(4)
+def drawing(age=7):
+    """A child's crayon drawing on folded paper, facing -z: a house, the sun, two people holding hands."""
+    rng = np.random.default_rng(12)
+    x, y = np.meshgrid(np.linspace(-.075, .075, 13), np.linspace(-.10, .10, 17), indexing="ij")
+    z = .0035 * np.abs(np.sin(y * 15.7)) + .002 * np.sin(x * 30 + y * 12)
+    paper = grid(np.stack([x, y, z], -1), np.tile([0., 0, -1], x.shape + (1,)), hexc("#E9E2D0") * .82, LEATHER)
+    red, blue, yel, grn, blk, brn = map(hexc, ("#C2342B", "#2C5FA8", "#E8A91C", "#3E8A45", "#2B2B30", "#7A4A28"))
+    out = [paper]
+
+    def scrib(pts, col, w=.0021, wob=.0010, n=26):
+        p = np.asarray(pts, float)
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        t = np.linspace(0, s[-1], n)
+        q = np.stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])], 1)
+        out.append(_line(q + np.cumsum(rng.normal(0, wob * .35, q.shape), 0) * .5 + rng.normal(0, wob * .3, q.shape), w, col * rng.uniform(.85, 1.1), .0025))
+    circ = lambda cx, cy, r, a=0, b=6.6: [(cx + r * np.cos(t), cy + r * np.sin(t)) for t in np.linspace(a, b, 22)]
+    scrib(circ(.048, .070, .013), yel, .003); scrib(circ(.048, .070, .007), yel, .004)
+    for a in np.linspace(0, 6.28, 10)[:-1]:
+        scrib([(.048 + .018 * np.cos(a), .070 + .018 * np.sin(a)), (.048 + .027 * np.cos(a), .070 + .027 * np.sin(a))], yel, n=6)
+    scrib([(-.062, -.030), (-.062, .018), (-.012, .018), (-.012, -.030), (-.062, -.030)], red); scrib([(-.069, .017), (-.037, .050), (-.004, .017)], brn, .003)
+    scrib([(-.043, -.030), (-.043, -.006), (-.031, -.006), (-.031, -.030)], blue)
+    for i in range(9):
+        scrib([(-.070 + i * .0165, -.034 + rng.normal(0, .002)), (-.062 + i * .0165, -.030), (-.055 + i * .0165, -.036)], grn, .0026, n=8)
+    for cx, h, c in ((.018, .046, blue), (.046, .030, red)):          # big one and small one
+        b = -.030
+        scrib(circ(cx, b + h, h * .16), blk); scrib([(cx, b + h * .83), (cx, b + h * .36)], c, .0035, n=10)
+        scrib([(cx - h * .16, b), (cx, b + h * .36), (cx + h * .16, b)], blk, n=12); scrib([(cx - h * .24, b + h * .52), (cx, b + h * .70), (cx + h * .24, b + h * .52)], blk, n=12)
+        for sx in (-1, 1):
+            scrib([(cx + sx * h * .055, b + h * 1.02), (cx + sx * h * .055, b + h * 1.05)], blk, .0022, n=4)
+        scrib([(cx - h * .07, b + h * .95), (cx, b + h * .92), (cx + h * .07, b + h * .95)], blk, .0016, n=6)
+    G5 = dict(C=[[(1, .85), (.5, 1), (0, .5), (.5, 0), (1, .15)]], O=[[(.5, 1), (0, .5), (.5, 0), (1, .5), (.5, 1)]], M=[[(0, 0), (.1, 1), (.5, .35), (.9, 1), (1, 0)]], E=[[(1, 1), (0, 1), (0, 0), (1, 0)], [(0, .5), (.8, .5)]],
+              H=[[(0, 0), (0, 1)], [(1, 0), (1, 1)], [(0, .5), (1, .5)]])
+    for word, x0, y0, c in (("COME", -.060, -.066, blue), ("HOME", -.052, -.091, red), ("MOM", .018, -.080, grn)):
+        for i, ch in enumerate(word):
+            for st in G5[ch]:
+                scrib([(x0 + i * .0165 + q[0] * .0115 + .001 * rng.normal(), y0 + q[1] * .018 + .001 * i % .003) for q in st], c, .0026, n=16)
+    return pin(join(out), "y")
+
+
+@lru_cache(8)
+def recorder(on=True):
+    """A small voice recorder, standing along +y, front facing -z."""
+    k = hexc("#8C9096")
+    out = [box([.036, .100, .015], k * .55, METAL, .25), box([.026, .026, .003], hexc("#0B1512"), SMOOTH).moved(t=[0, .026, -.0075]), box([.020, .0035, .003], hexc("#7FD6A0") * (.8 if on else .05), GLOW).moved(t=[-.001, .030, -.0092]),
+           ball([0, -.010, -.0075], [.0085, .0085, .003], hexc("#C2281E"), SMOOTH, 12), ball([.011, .043, -.0078], .0022, np.array([4., .15, .06]) * (1 if on else .03), GLOW, 7)]
+    for i in range(5):
+        out.append(box([.018, .0014, .002], k * .2, SMOOTH).moved(t=[0, -.028 - i * .0042, -.0076]))
+    return pin(join(out), "y")
+
+
+@lru_cache(4)
+def figure():
+    """Someone in a hooded coat, standing still, arms down. Faces +z."""
+    def f(P):
+        d = _cap(P, (0, 1.02, 0), (0, 1.42, 0), .205, .185)
+        d = _smin(d, _cap(P, (0, .72, 0), (0, 1.05, 0), .235, .205), .06)
+        d = _smin(d, _cap(P, (0, 1.62, .01), (0, 1.70, .015), .118, .112), .05)
+        for s in (-1, 1):
+            d = _smin(d, _cap(P, (s * .20, 1.42, 0), (s * .285, 1.06, .02), .082, .068), .05)
+            d = _smin(d, _cap(P, (s * .285, 1.06, .02), (s * .27, .76, .07), .066, .052), .03)
+            d = _smin(d, _cap(P, (s * .27, .74, .07), (s * .265, .64, .08), .045, .035), .02)
+            d = _smin(d, _cap(P, (s * .105, .78, 0), (s * .12, .10, 0), .098, .070), .04)
+            d = _smin(d, _cap(P, (s * .12, .06, -.03), (s * .13, .05, .13), .062, .052), .03)
+        face = np.linalg.norm((P - [0, 1.655, .125]) / [.075, .10, .07], axis=-1) - 1
+        return np.maximum(d, -face * .07) + .006 * np.sin(P[..., 1] * 34 + P[..., 0] * 11) * np.sin(P[..., 0] * 27 + P[..., 2] * 19)
+    m = solid(f, (-.45, -.03, -.35), (.45, 1.90, .35), .017, hexc("#30363A") * .75, CLOTH)
+    m.U = np.stack([m.V[..., 0] * 40 + m.V[..., 2] * 40, m.V[..., 1] * 55], -1)
+    return m

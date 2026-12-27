@@ -122,6 +122,15 @@ def breath(k, sec=1.1, out=True):
     return unit(band(k.noise(sec), 420 if out else 900, 1700 if out else 3600)) * np.sin(np.pi * (t / sec) ** (.6 if out else 1.2)) ** 1.6
 
 
+def inhale(rng, sec=.42, hard=1.):
+    """A quick breath in through the mouth, just before a line."""
+    n = int(sec * RATE)
+    x = np.linspace(0, 1, n)
+    y = rng.normal(size=n)
+    y = band(y, 500, 1500) * .9 + band(y, 1700, 2700) * .8 + band(y, 3300, 6800) * .45 * x
+    return y / np.abs(y).max() * np.sin(np.pi * x ** 1.5) ** 1.3 * hard * (1 + .12 * np.sin(2 * np.pi * 7 * x * sec))
+
+
 def static(k, sec=1.6):
     t = ax(sec)
     return band(k.noise(sec), 700, 3200) * (.35 + .65 * (k.drift(.06, 0, 1, len(t)) > .45)) * np.clip(t / .03, 0, 1) * np.clip((sec - t) / .05, 0, 1)
@@ -150,7 +159,7 @@ def splash(k):
     return band(k.noise(.7), 500, 5000) * np.exp(-t * 7) * (1 + .5 * k.drift(.03, -1, 1, len(t)))
 
 
-NAMES = dict(howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .85, "dry"), breath=(breath, .10, "dry"), static=(static, .16, "dry"),
+NAMES = dict(howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .46, "dry"), breath=(breath, .10, "dry"), static=(static, .085, "dry"),
              owl=(owl, .16, "far"), boom=(boom, .85, "dry"), riser=(riser, .28, "dry"), splash=(splash, .40, "dry"), strike=(strike, .34, "dry"), ignite=(ignite, .30, "dry"))
 
 
@@ -179,7 +188,17 @@ def smooth_curve(k, spans, sec=.5):
     return np.fft.irfft(np.fft.rfft(v, m) * np.fft.rfft(w / w.sum(), m), m)[len(w) // 2:][:k.n].clip(0)
 
 
-def make(ep, starts, total, path):
+def radio(y):
+    """Make a voice sound like it comes through a small, broken radio."""
+    r = np.random.default_rng(4)
+    y = band(y / (np.abs(y).max() + 1e-9), 420, 2600)
+    y = np.tanh(y / np.abs(y).max() * 3.2) * .55
+    drop = np.interp(np.arange(len(y)), np.linspace(0, len(y), 60), r.choice([1, 1, 1, .55, .15], 60))
+    return y * drop + band(r.normal(size=len(y)), 700, 3000) * .045
+
+
+def make(ep, starts, total, path, lines=()):
+    """lines: (film second, sound at 24 kHz, 'near' or 'radio')"""
     k = Track(total, ep["day"])
     scenes = ep["scenes"]
     snow = ep["world"].get("snow", 0) > .3
@@ -213,7 +232,7 @@ def make(ep, starts, total, path):
         if b == "watch":
             t = .4
             while t < L - .3:
-                k.put(k.dry, heart(k), a + t, .62 + .3 * t / L)
+                k.put(k.dry, heart(k), a + t, .34 + .2 * t / L)
                 t += .95 - .30 * t / L
         for c in s.get("sfx", []):
             fn, vol, bus = NAMES[c[1]]
@@ -261,7 +280,34 @@ def make(ep, starts, total, path):
     music = k.music + room(k.music, 2.6, 1400, k.rng) * .5
     fx = k.dry + room(k.dry, .7, 3200, k.rng) * .10 + k.far * .55 + room(k.far, 2.8, 3500, k.rng) * .75
     music *= .040 / np.sqrt(np.mean(music ** 2))
-    mix = fx + music
+    # the voice sits in front; everything else steps back while someone speaks
+    v, busy = np.zeros((2, k.n)), []
+    for at, y, how in lines:
+        n = int(len(y) / 24000 * RATE)
+        y = np.interp(np.arange(n) * 24000 / RATE, np.arange(len(y)), y)
+        if how == "radio":
+            y = radio(y)
+        else:
+            y = band(y, 85, 11000) + band(y, 110, 260) * .22                 # close to the microphone
+            e = np.sqrt(np.convolve(y ** 2, np.ones(1200) / 1200, "same")) + 1e-5
+            y = y * (e / np.percentile(e, 90)).clip(.05) ** -.32               # even out loud and quiet words
+        y = y / np.sqrt(np.mean(y[np.abs(y) > np.abs(y).max() * .05] ** 2)) * .16
+        if how != "radio":                       # she is freezing: a faint shiver, and air before each line
+            tt = np.arange(len(y)) / RATE
+            y = y * (1 + .035 * np.sin(2 * np.pi * 8.3 * tt + np.sin(tt * 3) * 2))
+            b = inhale(k.rng, .30 + .22 * k.rng.random(), .030)
+            k.put(v, b, at - len(b) / RATE - .03, 1.414)
+            if len(y) > 2.2 * RATE:
+                k.put(v, inhale(k.rng, .55, .013)[::-1], at + len(y) / RATE + .05, 1.414)
+        k.put(v, y, at, 1.414)
+        busy.append((at - .12, at + n / RATE + .12, 1.))
+    if busy:
+        fx = fx * .62 / max(np.percentile(np.abs(fx), 99.5), .2)
+        duck = 1 - .58 * smooth_curve(k, [(max(a, 0), b, x) for a, b, x in busy], .35).clip(0, 1)
+        air = np.stack([band(k.noise(total)[:k.n], 200, 5000)] * 2) * .0012
+        mix = (fx + music * 1.15) * duck + v + room(v, .35, 3800, k.rng) * .035 + air
+    else:
+        mix = fx + music
     x = lambda a: np.sin(np.clip(a, 0, 1) * np.pi / 2) ** 2
     mix *= x(k.t / .25) * x((total - k.t) / .9)
     mix *= .95 / np.percentile(np.abs(mix), 99.9)

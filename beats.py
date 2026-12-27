@@ -30,7 +30,7 @@ def bump(t, a, b):
 
 def sway(t, amt=1., k=0):
     """Breathing and small head movement: (yaw, pitch, roll, up)."""
-    f = lambda a, b: np.sin(t * a + b + k) * .6 + np.sin(t * a * 1.9 + b * 2 + k) * .4
+    f = lambda a, b: np.sin(t * a + b + k) * .5 + np.sin(t * a * 1.9 + b * 2 + k) * .3 + np.sin(t * a * 4.7 + b * 3 + k) * .13 + np.sin(t * a * 9.1 + b * 5) * .05
     return np.array([f(.9, 0) * .9, f(1.7, 1) * .7, f(.7, 2) * .7, f(1.7, 1.5) * .008]) * amt
 
 
@@ -38,7 +38,7 @@ def firelight(t, size=1., heat=1.):
     fl = 1 + .13 * np.sin(t * 11.3) + .09 * np.sin(t * 17.9 + 1) + .08 * np.sin(t * 29.1 + 2)
     p = CAMP + [0, .50, 0]
     j = np.array([np.sin(t * 13), np.sin(t * 9 + 1), np.sin(t * 15 + 2)]) * .02
-    return dict(lpos=p + j, lfix=p, lcol=np.array([1., .43, .13]) * 1.25 * fl * size * heat, lrad=18., fire=CAMP + [0, .04, 0], firesize=.70 * size ** .5, melt=1.0)
+    return dict(lpos=p + j, lfix=p, lcol=np.array([1., .45, .15]) * 1.05 * fl * size * heat, lrad=18., fire=CAMP + [0, .04, 0], firesize=.70 * size ** .5, melt=1.0)
 
 
 # ---------------------------------------------------------------- weather
@@ -70,7 +70,7 @@ def embers(t, n=70, size=1.):
     a = rng.uniform(0, 6.28, n)
     p = CAMP + np.stack([np.cos(a) * .10 + .30 * u * np.sin(t * 1.3 + a) + .15 * u, .25 + u * 2.1 * size, np.sin(a) * .10 + .28 * u * np.cos(t * 1.7 + a * 2)], 1)
     k = (1 - u) ** 1.2 * 3
-    return np.column_stack([p, p - [0, .006, 0], rng.uniform(.0015, .0035, n), k * .8, k * .30, k * .05, np.full(n, 1.5), np.zeros(n)])
+    return np.column_stack([p, p - [0, .012, 0], rng.uniform(.0014, .0035, n), k * .8, k * .30, k * .05, np.full(n, 1.5), np.zeros(n)])
 
 
 def smoke(pos, t, n=46, dark=.5, rise=1.5, spread=.55, light=(.5, .48, .5)):
@@ -92,6 +92,98 @@ def sparks(origin, t0, t, n=46, seed=0, power=1.):
     life = rng.uniform(.15, .55, n)
     k = np.clip(1 - dt / life, 0, 1) * 6
     return np.column_stack([f(dt), f(max(dt - .018, 0)), np.full(n, .0013), k * 1.5, k * .85, k * .35, np.full(n, 2.), np.zeros(n)])[k > 0]
+
+
+def breath(st, t, cold=1.):
+    """White breath in front of the face."""
+    out, rng = [], np.random.default_rng(int(t / 3.3) + 40)
+    u = (t % 3.3) / 1.5
+    if u > 1 or cold <= 0:
+        return None
+    n = 22
+    a = rng.normal(0, 1, (n, 3))
+    q = np.stack([a[:, 0] * (.012 + .05 * u), -.105 + .05 * u + a[:, 1] * (.010 + .035 * u), .26 + .34 * u ** .6 + a[:, 2] * .04], 1)
+    p = q @ G.rot(*st["ypr"]).T + st["pos"]
+    c = np.asarray(st["ambup"], float) * 1.3 + np.asarray(st["suncol"], float) * .10 + np.asarray(st.get("lcol", [0, 0, 0]), float) * .12
+    al = .026 * np.sin(np.pi * min(u, 1)) ** .7 * cold
+    return np.column_stack([p, p, .030 + .10 * u * rng.uniform(.6, 1.3, n), np.tile(c, (n, 1)), np.full(n, al), np.zeros(n)])
+
+
+def spindrift(W, pos, t, amb, n=420, wind=1.):
+    """Loose snow sliding over the ground in the wind."""
+    rng = np.random.default_rng(21)
+    box = np.array([11., 1, 11])
+    q = rng.random((n, 3))
+    v = np.stack([2.1 * wind * rng.uniform(.7, 1.3, n), 0 * q[:, 0], .7 * wind * rng.uniform(.5, 1.5, n)], 1)
+    p = (q * box + v * t - pos + box / 2) % box - box / 2 + pos
+    gust = np.clip(np.sin(t * .8 + p[:, 0] * .35 + p[:, 2] * .2) + .35, 0, 1)
+    p[:, 1] = W.y(p[:, 0], p[:, 2]) + .015 + q[:, 1] ** 2.2 * .30 + .02 * np.sin(t * 6 + q[:, 0] * 40)
+    return np.column_stack([p, p - v * .030, rng.uniform(.0025, .0055, n), np.tile(amb, (n, 1)), .55 * gust, np.zeros(n)])
+
+
+def mist(W, pos, t, amb, n=26, strength=1.):
+    """Thin sheets of cold mist that drift between the trees."""
+    rng = np.random.default_rng(22)
+    box = np.array([26., 1, 26])
+    q = rng.random((n, 3))
+    p = (q * box + np.array([.35, 0, .12]) * t - pos + box / 2) % box - box / 2 + pos
+    p[:, 1] = W.y(p[:, 0], p[:, 2]) + .25 + q[:, 1] * 1.1
+    far = np.clip((np.hypot(p[:, 0] - pos[0], p[:, 2] - pos[2]) - 3.0) / 3, 0, 1)
+    side = np.stack([np.ones(n), 0 * far, .3 * np.ones(n)], 1) * rng.uniform(.6, 1.6, (n, 1))
+    return np.column_stack([p - side, p + side, rng.uniform(.5, 1.1, n), np.tile(amb, (n, 1)), .075 * strength * far, np.zeros(n)])
+
+
+def branch_snow(W, pos, t, amb, every=5.5):
+    """Now and then a bough lets go of its snow."""
+    out, near = [], [a for a in W.trunks if 2.5 < np.hypot(a[0] - pos[0], a[1] - pos[2]) < 13]
+    if not near:
+        return None
+    for k in range(int(t / every) - 1, int(t / every) + 1):
+        rng = np.random.default_rng(900 + k)
+        dt = t - (k + rng.uniform(.1, .6)) * every
+        if k < 0 or not 0 < dt < 2.6:
+            continue
+        a = near[rng.integers(len(near))]
+        n, th = 150, rng.uniform(0, 6.28)
+        o = np.array([a[0] + np.cos(th) * 1.0, float(W.y(a[0], a[1])) + rng.uniform(3, 4.6), a[1] + np.sin(th) * 1.0])
+        v = rng.normal(0, 1, (n, 3)) * [.28, .25, .28]
+        sp = rng.uniform(.35, 1., n)[:, None]                      # powder falls slower than lumps
+        f = lambda s: o + v * s + np.array([.25, 0, .05]) * s * (1.2 - sp) + np.array([0, -1, 0]) * sp * 3.4 * s * s / (1 + .7 * s)
+        out.append(np.column_stack([f(dt), f(max(dt - .02, 0)), .006 + .05 * (1 - sp[:, 0]) * min(dt, 1.5), np.tile(amb, (n, 1)), (.12 + .6 * (sp[:, 0] > .7)) * np.clip(2.6 - dt, 0, 1), np.zeros(n)]))
+    return np.concatenate(out) if out else None
+
+
+def ash(t, amb, n=60):
+    """Grey flakes and thin smoke rising from the fire."""
+    rng = np.random.default_rng(31)
+    life = rng.uniform(2.5, 5, n)
+    u = ((t + rng.uniform(0, 9, n)) % life) / life
+    a = rng.uniform(0, 6.28, n)
+    p = CAMP + np.stack([.12 * np.cos(a) + .7 * u * np.sin(t * .7 + a) + .5 * u, .4 + 3.0 * u, .12 * np.sin(a) + .6 * u * np.cos(t * .9 + a * 2)], 1)
+    fl = np.column_stack([p, p, rng.uniform(.002, .0045, n), np.tile(np.asarray(amb) * .8 + [.05, .03, .015], (n, 1)), .6 * np.sin(np.pi * u), np.zeros(n)])
+    m = 16
+    w = ((t * .28 + rng.random(m)) % 1)
+    q = CAMP + np.stack([.5 * w * np.sin(t * .5 + w * 5) + .35 * w, .7 + 3.6 * w, .3 * w * np.cos(t * .4 + w * 6)], 1)
+    sm = np.column_stack([q, q, .10 + .42 * w, np.tile(np.asarray(amb) * .9 + [.03, .02, .012], (m, 1)), .085 * np.sin(np.pi * w), np.zeros(m)])
+    return np.concatenate([fl, sm])
+
+
+def kicked(W, pos, t, mode, amb):
+    """Powder thrown up by each step."""
+    st = STEP[mode]
+    out = []
+    for k in range(max(int(t / st) - 1, 0), int(t / st) + 1):
+        dt = t - k * st
+        if dt > .5:
+            continue
+        rng = np.random.default_rng(k + 60)
+        n = 34 if mode == "run" else 14
+        o = np.array([pos[0] + (.13 if k % 2 else -.13), 0, pos[2] + .75])
+        o[1] = float(W.y(o[0], o[2])) + .02
+        v = np.stack([rng.normal(0, .45, n), rng.uniform(.3, 1.3, n), rng.normal(.7, .5, n)], 1) * (1. if mode == "run" else .6)
+        f = lambda s: o + v * s + np.array([0, -3.2, 0]) * s * s
+        out.append(np.column_stack([f(dt), f(max(dt - .015, 0)), rng.uniform(.003, .010, n), np.tile(amb, (n, 1)), np.full(n, .7 * (1 - dt / .5)), np.zeros(n)]))
+    return np.concatenate(out) if out else None
 
 
 def weather(kind, pos, t, night=0.):
@@ -135,6 +227,13 @@ def held_item(name, t, ph=0.):
     if name == "radio":
         q = [.02, -.10 + s, .40]
         return [G.radio(np.sin(t * 9) > .3).moved(G.rot(6, -8, 5), q), G.hand(1, [.085, -.165 + s, .405], [-.55, .62, .35], up=(.8, .5, -.5), curl=.62, thumb=.55)]
+    if name == "drawing":
+        tr = np.sin(t * 7.3) * .0012 + np.sin(t * 11.9) * .0008                 # cold hands never hold still
+        q = np.array([0, -.075 + s + tr, .335])
+        return [G.drawing().moved(G.rot(0, -17, 1.5), q), G.hand(-1, q + [-.066, -.150, .034], [.10, 1, .02], up=(-.35, .05, -1), curl=.10, thumb=.1), G.hand(1, q + [.066, -.150, .034], [-.10, 1, .02], up=(.35, .05, -1), curl=.10, thumb=.1)]
+    if name == "recorder":
+        q = np.array([.035, -.105 + s, .33])
+        return [G.recorder().moved(G.rot(5, -12, 6), q), G.hand(1, q + [.066, -.060, .006], [-.55, .62, .35], up=(.8, .5, -.5), curl=.66, thumb=.55)]
     if name == "wood":
         return [G.bundle().moved(G.rot(4, 0, 3), [0, -.215 + s, .40]), G.hand(-1, [-.20, -.27 + s, .36], [.75, .10, .75], up=(-.2, -.9, .3), curl=.55), G.hand(1, [.20, -.27 + s, .36], [-.75, .10, .75], up=(.2, -.9, .3), curl=.55)]
     if name == "spear":
@@ -146,6 +245,18 @@ def held_item(name, t, ph=0.):
 
 
 # ---------------------------------------------------------------- the beats
+def stand(W, t, L, pos=(0., 10.), yaw=(0, 0), pitch=(0, 0), height=(1.6, 1.6), item=None, when=(.1, .9), item_in=.0, fov=(72, 72), **o):
+    """Stand or kneel in one place and look around, with or without something in the hands."""
+    s, k = sway(t, 1., 4), ease(t, L * when[0], L * when[1])
+    mix = lambda a: a[0] + (a[1] - a[0]) * k
+    p = W.at(pos[0], pos[1], mix(height) + s[3])
+    held = []
+    if item:
+        up = ease(t, item_in, item_in + .9)
+        held = [m.moved(t=[0, -.30 * (1 - up), 0]) for m in held_item(item, t)]
+    return dict(pos=p, ypr=(mix(yaw) + s[0], mix(pitch) + s[1], s[2]), fov=mix(fov)), held, [], [], {}, {}
+
+
 def wake(W, t, L, z=5., yaw=(-18, 0), pitch=(-38, 4), blink=(1.1, 1.6), wreck=False, **o):
     """Eyes open on the ground, then the head lifts."""
     k = ease(t, .9, L * .66)
@@ -202,14 +313,14 @@ def strike(W, t, L, hits=(1.0, 2.2, 3.5), catches=True, **o):
     return cam, held, [G.tinder().moved(t=CAMP + [0, .03, -.17])] if lit < .5 else [], parts, look, {}
 
 
-def campfire(W, t, L, look_to=None, warm=True, size=1., dist=1.55, yaw=0., lift=(0., 0.), **o):
+def campfire(W, t, L, item=None, warm=True, size=1., dist=1.55, yaw=0., lift=(0., 0.), **o):
     """Sit by the fire and warm the hands."""
     s = sway(t, .9, 1)
     p = CAMP + np.array([-np.sin(np.radians(yaw)) * dist, .98 + s[3], -np.cos(np.radians(yaw)) * dist])
     k = ease(t, L * .35, L * .85)
     cam = dict(pos=p, ypr=(yaw + s[0], -13 + s[1] + lift[0] + (lift[1] - lift[0]) * k, s[2]), fov=74)
-    held = []
-    if warm:
+    held = held_item(item, t) if item else []
+    if warm and not item:
         r = ease(t, .1, 1.1) * (1 - ease(t, L * .62, L * .62 + .8) * (1 if lift[1] > 10 else 0))
         w = .018 * np.sin(t * 2.6)
         for sd in (-1, 1):
@@ -231,7 +342,7 @@ def watch(W, t, L, who="eyes", n=3, near=(9., 6.), pos=None, yaw=(0, 0), fire=Tr
         t0 = .5 + i * min(.85, (L - 1.5) / max(n, 1))
         if t < t0:
             continue
-        spread = [.25, -1.15, 1.35, -.5, 1.0, -1.6, .6][i % 7]
+        spread = [.25, -1.15, 1.35, -.5, 1.0, -1.6, .6][i % 7] if who != "figure" else o.get("side", .1)
         a = near[0] + (near[1] - near[0]) * ease(t, t0, L) + [0, 1.1, .6, 2, 1.6, 3, 2.6][i % 7]
         q = W.at(spread * (d[2] or 1), (p + d * a)[2], 0 if who == "wolf" else -.12)
         face = np.degrees(np.arctan2(*(p - q)[[0, 2]]))
@@ -240,6 +351,8 @@ def watch(W, t, L, who="eyes", n=3, near=(9., 6.), pos=None, yaw=(0, 0), fire=Tr
         out.append(G.eyes(1.7 * blink * round(ease(t, t0, t0 + .25), 1) + .002, size=.016 if who == "wolf" else .024).moved(R, q))
         if who == "wolf":
             out.append(G.wolf(int(t * 2.4 + i) % 3).moved(R, q))
+        if who == "figure":
+            out[-1] = G.figure().moved(R, q + [0, .12, 0])
     look = firelight(t, .8) if fire else {}
     held = held_item(item, t) if item else []
     return cam, held, out, [embers(t, 40)] if fire else [], look, dict(red=.16 * ease(t, L * .5, L))
@@ -274,12 +387,12 @@ def stream(W, t, L, drink=True, **o):
     return dict(pos=p, ypr=(s[0], -14 - 22 * k + 14 * up + s[1], s[2]), fov=74), held, [], [], {}, {}
 
 
-BEATS = dict(wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream)
+BEATS = dict(stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream)
 
 
 def frame(W, scene, t, film_t):
     """Run one beat and add light, weather and the moving air around it."""
-    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look")}
+    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look", "vo", "said", "late_title", "mood")}
     cam, held, world, parts, look, post = BEATS[scene["beat"]](W, t, scene["len"], **o)
     li = scene.get("light", "day")
     if isinstance(li, str):
@@ -295,6 +408,20 @@ def frame(W, scene, t, film_t):
     parts = list(parts) + weather(scene.get("weather"), np.asarray(cam["pos"]), film_t, dark)
     if scene.get("smoke") is not None:
         parts.append(smoke(scene["smoke"], film_t, light=np.asarray(st["ambup"]) * 1.1 + np.asarray(st["suncol"]) * .08))
+    here = np.asarray(st["pos"], float)
+    amb = np.asarray(st["ambup"], float) * 1.7 + np.asarray(st["suncol"], float) * .22
+    if W.snow > .3:
+        gale = 2.4 if scene.get("weather") == "blizzard" else 1.
+        q = [spindrift(W, here, film_t, amb, 900 if gale > 1 else 420, gale), mist(W, here, film_t, amb * .8, strength=.7 if dark > .5 else 1.), branch_snow(W, here, film_t, amb)]
+        if scene["beat"] == "walk":
+            q.append(kicked(W, here, t, scene.get("mode", "walk"), amb))
+        parts += [a for a in q if a is not None]
+    if st.get("firesize", 0) > .25:
+        parts.append(ash(film_t, amb))
+    if W.snow > .3 and scene["beat"] != "strike":
+        q = breath(st, film_t)
+        if q is not None:
+            parts.append(q)
     R = G.rot(*cam["ypr"])
     mesh = G.join([m.moved(R, cam["pos"]) for m in held] + world) if held or world else None
     if post.pop("blurmore", 0):

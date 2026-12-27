@@ -92,3 +92,33 @@ def paste(img, layer, y, alpha=1., scale=1.):
         layer = layer.copy()
         layer.putalpha(a)
     img.paste(layer, ((img.width - layer.width) // 2, int(y - layer.height / 2)), layer)
+
+
+@lru_cache(256)
+def spoken(words, active, W, H):
+    """A caption that follows the voice. words: ((text, starred), ...). The word being said is amber."""
+    size = int(W * .082)
+    f = font("Poppins-Bold.ttf", size)
+    sp, lines, cur, x = f.getlength(" "), [], [], 0
+    for i, (w, h) in enumerate(words):
+        l = f.getlength(w)
+        if cur and x + sp + l > W * .86:
+            lines.append((cur, x))
+            cur, x = [], 0
+        cur.append((w, h, i, x + (sp if cur else 0)))
+        x = cur[-1][3] + l
+    lines.append((cur, x))
+    lh = int(size * 1.2)
+    im = Image.new("RGBA", (W, lh * len(lines) + size), (0, 0, 0, 0))
+    sh = Image.new("L", im.size, 0)
+    for layer, d in ((0, ImageDraw.Draw(sh)), (1, ImageDraw.Draw(im))):
+        for n, (ln, wd) in enumerate(lines):
+            for w, h, i, x in ln:
+                p = ((W - wd) / 2 + x, size * .4 + n * lh)
+                if layer:
+                    d.text(p, w, font=f, fill=(AMBER if i == active or (h and i < active) else WHITE) + (255,))
+                else:
+                    d.text(p, w, font=f, fill=255, stroke_width=max(2, size // 12), stroke_fill=255)
+    a = np.maximum(np.asarray(sh.filter(ImageFilter.GaussianBlur(size * .16)), float) * 1.25, np.asarray(sh.filter(ImageFilter.GaussianBlur(size * .03)), float) * .72).clip(0, 225)
+    back = Image.merge("RGBA", [Image.new("L", im.size, 0)] * 3 + [Image.fromarray(a.astype(np.uint8))])
+    return Image.alpha_composite(back, im)
