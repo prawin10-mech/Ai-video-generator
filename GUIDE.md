@@ -4,7 +4,9 @@ Copy the newest file in `episodes/`, save it as `day_NNN.py`, change it, then ch
 
 ## Shape
 - **70 to 85 seconds**, 8 to 10 scenes. An end card with the next day and the days left is added by itself.
+- **First second:** a voice line, a sound or a striking picture must land before 1.0 s. Never open on black or an empty view. If the opening beat is `wake`, start `vo` at 0.3 or earlier and use `late_title=True` so the title does not cover the hook.
 - **First 10 seconds:** something is already wrong, and yesterday's question gets its answer.
+- Write at least one moment a viewer would send to a friend: a line or an image that works even without the rest of the episode.
 - **Middle:** one goal, one setback, one true survival tip shown by doing it, one quiet moment about Junie with the day's count.
 - **Last scene:** a new question people will want answered. End on an image, not an explanation.
 - Do not use the same opening beat, or the same order of beats, two days in a row.
