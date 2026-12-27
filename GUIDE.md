@@ -31,8 +31,17 @@ Every scene: `beat`, `len`, `caps`, `light` ("day", "dusk", "night", "storm", or
 
 Sounds: howl, growl, twig, heart, breath, static, owl, boom, riser, splash, strike, ignite. Steps, fire, wind, rain and heartbeat are added by themselves.
 
-World: `seed` (a new number is a new forest), `trees` pine / autumn / bare / mixed, `snow` 0 to 1 (0.75 is deep), `stream`. The trail runs along z from 0 to 90 and the camp is at z=40. Trees can stand close to the camera, so look at the stills and move `z` or change `seed` if one blocks the view.
+World: `seed` (a new number is a new forest), `trees` pine / autumn / bare / mixed, `snow` 0 to 1 (0.75 is deep), `stream`. The trail runs along z from 0 to 90 and the camp is at z=40. The maker stops if the camera would touch a tree. If a tree blocks the view in the stills, move `z` or change `seed`.
 Props: `"pit"`, `"leanto"`, `("plane", side, z)`.
 
 ## New things
 At most one small new prop or beat a day, and only if the story needs it. Add it to `geo.py` or `beats.py` in the same style, keep every old option working, and check it with `--stills`. Do not change `render.c` unless something is broken.
+
+## Every episode, in this order
+1. Read `story.md` and the last two episode files.
+2. Write `episodes/day_NNN.py`.
+3. `python3 make_episode.py N --stills --at .15`, then `--at .85`. Look at both pictures. Fix anything blocked, too dark, empty or hard to read.
+4. `python3 make_episode.py N` in the background with a log file. It takes about 30 to 40 minutes on 2 cores. Finished scenes are kept, so if it stops, run it again. No need to clear `work/` or `out/`: old files are ignored.
+5. Take a few frames from the finished file and look at them.
+6. Update `story.md`: move the day into "So far" in two sentences, and keep at least five ideas in "Next ideas".
+7. Commit the episode file and `story.md`. Videos are never committed.

@@ -272,7 +272,7 @@ class World:
         spots, kinds = [], []
         while len(spots) < 46:
             z, r = rng.uniform(.5, L - .5), rng.uniform(.16, .46)
-            x = rng.choice([-1, 1]) * 2.1 + r + 17 * rng.random() ** 1.35
+            x = rng.choice([-1, 1]) * (2.0 + r + 17 * rng.random() ** 1.35)
             if all((x - a) ** 2 + (z - b) ** 2 > (1.15 + r + c) ** 2 for a, b, c in spots):
                 spots.append((x, z, r))
                 kinds.append(self.kind if self.kind != "mixed" else rng.choice(["pine", "pine", "autumn", "bare"]))

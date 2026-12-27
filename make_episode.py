@@ -68,6 +68,20 @@ def shoot(W, stage, s, t, start, w, h, number):
     return stage.shoot([m[:3] for m in ms], w, h, ms[0][3], number)
 
 
+def check_path(W, scenes):
+    """Stop early if the camera would walk into a tree."""
+    tr, bad = np.array(W.trunks), []
+    for i, s in enumerate(scenes):
+        for t in np.arange(0, s["len"], .2):
+            p = B.frame(W, s, float(t), 0.)[0]["pos"]
+            gap = np.hypot(tr[:, 0] - p[0], tr[:, 1] - p[2]) - tr[:, 2]
+            if gap.min() < .55:
+                bad.append(f"scene {i + 1} ({s['beat']}) at {t:.1f} s: only {gap.min():.2f} m from a tree")
+                break
+    if bad:
+        raise SystemExit("The camera is too close to a tree. Change z, side or the world's seed.\n" + "\n".join(bad))
+
+
 def words(img, ep, s, t, first, W, H):
     """Captions on top of one frame."""
     if first and t < 3.0:
@@ -81,9 +95,9 @@ def words(img, ep, s, t, first, W, H):
             T.paste(img, T.caption(tx, W, H), H * .235, min(q * 1.2, 1) * min((b - t) / .10, 1), .90 + .10 * (1 - (1 - q) ** 3) + .02 * np.sin(np.pi * q))
 
 
-def pipe(path, w, h, crf, preset="medium"):
+def pipe(path, w, h, crf, preset="medium", *more):
     return subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
-                             "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p", str(path)], stdin=subprocess.PIPE)
+                             "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p", *more, str(path)], stdin=subprocess.PIPE)
 
 
 def read(path, w, h):
@@ -108,6 +122,7 @@ def main():
     t0 = time.time()
     W, stage = build(ep)
     scenes = ep["scenes"]
+    check_path(W, scenes)
     starts = np.r_[0, np.cumsum([s["len"] for s in scenes])]
     total = float(starts[-1]) + END
     if a.stills:
@@ -149,7 +164,7 @@ def main():
     wav = work / f"{name}.wav"
     sound.make(ep, starts, total, wav)
     silent = work / f"{name}_silent.mp4"
-    q = pipe(silent, OW, OH, 17)
+    q = pipe(silent, OW, OH, 21, "medium", "-maxrate", "16M", "-bufsize", "32M")
     for i, (s, f) in enumerate(zip(scenes, parts)):
         for j, im in enumerate(read(f, w, h)):
             if (w, h) != (OW, OH):
@@ -164,7 +179,7 @@ def main():
     q.stdin.close()
     q.wait()
     out = HERE / "out" / (name + ("_draft" if a.draft else "") + ".mp4")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent), "-i", str(wav), "-c:v", "copy", "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent), "-i", str(wav), "-c:v", "copy", "-af", "loudnorm=I=-15:TP=-2:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                     "-t", f"{total:.3f}", "-movflags", "+faststart", str(out)], check=True)
     print(f"{out.relative_to(HERE)} ready: {total:.1f} s, {OW}x{OH}, {(time.time() - t0) / 60:.1f} min")
 
