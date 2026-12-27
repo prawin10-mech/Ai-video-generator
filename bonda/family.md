@@ -1,0 +1,29 @@
+# The family
+
+| Who | What they are like | How they talk |
+|---|---|---|
+| **బోండా (Bonda)** | Fat, lazy, clever cat, cream with brown patches and a bell. Can talk, and nobody finds that strange. Thinks the house is his. Steals food, always denies it, always gets caught by his own stomach. | Slow, deep, dry. Never shouts unless it is about food or the bathroom. Speaks like a retired officer giving life advice. Looks at the camera. |
+| **బుజ్జి (Bujji)** | Boy of about eight. Full of plans that nearly work. Lies badly. Bonda's partner in crime until things go wrong. | Fast, excited, begs "అమ్మా..." when caught. |
+| **నాన్న (Nanna)** | Strict in his head, soft in truth. Big moustache, lungi, banian. Thinks he is the boss. | Loud questions, big claims that collapse within ten seconds. |
+| **అమ్మ (Amma)** | The real boss. Knows everything before it happens. Always wins the last round. | Calm, short, deadly. One line ends the whole argument. |
+
+Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour). They can speak from behind a door or on the phone with `off:ammamma`.
+
+# So far
+
+1. **బిర్యానీ మాయం!** Nanna's biryani is gone. Bujji and Bonda both ate it, then Amma says it was three days old. The rest was in Nanna's lunch box.
+
+# Next ideas
+
+- Exam marks: Bujji hides his paper, Bonda "helps" by signing it with a paw.
+- TV remote war: everybody wants a different channel, Bonda is sitting on the remote.
+- Nanna's diet starts today. It lasts eleven seconds.
+- Amma says "ఏం లేదు" (it's nothing). Everyone panics.
+- Wi-Fi is gone. The family has to talk to each other.
+- Guests are coming: the good snacks appear, and nobody at home may touch them.
+- Nanna forgets the anniversary. Bonda sells him advice for ladoos.
+- Bujji wants a holiday, so he invents a fever. Amma brings the bitter kashayam.
+- Power cut at the best part of the match.
+- Bonda goes on strike for better food.
+- Nanna tries to cook for one day.
+- The neighbour borrows sugar for the fifth time this week.

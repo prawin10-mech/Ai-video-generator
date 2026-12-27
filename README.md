@@ -1,5 +1,7 @@
 # Still Here: a daily survival series made with code
 
+*A second series lives in [`bonda/`](bonda/README.md): మా బోండా, a daily Telugu comedy.*
+
 A first-person survivor, one episode per day, 1080x1920 for Shorts and Reels.
 The pictures, sounds and music are all made by this code. The speech uses Kokoro, an open voice model (Apache 2.0),
 downloaded once from its official GitHub release. The word list in `voice/` comes from misaki (Apache 2.0).
