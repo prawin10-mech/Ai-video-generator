@@ -1,0 +1,21 @@
+EPISODE = dict(
+    day=1,
+    title="The Crash",
+    summary="Wakes beside the wreck at dusk. Radio is dead. Gathers wood, lights a fire on the third strike. Ends with eyes in the dark around the camp.",
+    world=dict(seed=1, trees="pine", snow=.75),
+    props=["pit", "leanto", ("plane", 1.0, 13.5)],
+    scenes=[
+        dict(beat="wake", len=5.5, z=5.5, light="dusk", weather="snow", smoke="plane", clock="16:12", temp="-9°C",
+             caps=[(3.1, 5.4, "I woke up. The plane *didn't make it.*")]),
+        dict(beat="walk", len=4.6, z=(19.5, 23.2), item="radio", light="dusk", weather="snow", pitch=(-12, -7), clock="16:20", temp="-10°C",
+             caps=[(.3, 2.3, "The radio is *dead.*"), (2.5, 4.5, "Sunset in *40 minutes.*")], sfx=[(.2, "static"), (2.0, "static", .6)]),
+        dict(beat="walk", len=4.6, z=(23.5, 36.5), mode="run", item="wood", light=("dusk", "night", .25, .45), weather="snow", clock="16:48", temp="-13°C",
+             caps=[(.2, 2.2, "No fire = *no morning.*"), (2.4, 4.5, "Grab dry wood. *Dead branches snap.*")], sfx=[(1.6, "twig"), (3.3, "twig", .7)]),
+        dict(beat="strike", len=6.6, light=("dusk", "night", .55, .78), hits=(1.2, 2.6, 4.2), clock="17:05", temp="-15°C",
+             caps=[(.2, 1.1, "Strike one."), (1.4, 2.5, "Nothing."), (2.8, 4.0, "My hands are *going numb…*"), (4.6, 6.5, "*FIRE.*")]),
+        dict(beat="campfire", len=5.2, light="night", look=dict(aurora=.5), clock="19:30", temp="-18°C",
+             caps=[(.3, 2.5, "Small sticks first. *Then big ones.*"), (2.7, 5.0, "I might *actually live.*")], sfx=[(4.5, "twig", 1.3)]),
+        dict(beat="watch", len=6.0, light="night", who="eyes", n=5, near=(6.5, 4.0), look=dict(exposure=1.7), clock="19:31", temp="-18°C",
+             caps=[(.3, 1.9, "Then I heard it."), (2.3, 4.2, "*Five of them.*"), (4.4, 5.9, "And the wood is *running out.*")], sfx=[(.5, "howl"), (3.6, "riser"), (4.2, "growl")]),
+    ],
+)
