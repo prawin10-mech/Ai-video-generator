@@ -222,6 +222,12 @@ def thing(name):
         return plate(name)
     if name == "bag":
         return join([box([.36, .40, .14], hexc("#6E4526"), WOOD, .25).moved(t=[0, -.24, 0]), tube([[-.09, -.04, 0], [-.07, .03, 0], [.07, .03, 0], [.09, -.04, 0]], np.full(4, .010), bk, SMOOTH, 8)])
+    if name == "fishbone":                                   # what is left of a fish, held by the tail
+        w = hexc("#FBF6E6")
+        m = [tube([[0, 0, 0], [.004, .09, 0], [0, .19, 0]], [.0055, .0065, .0055], w, SMOOTH, 8), ball([0, .215, 0], [.030, .036, .013], w, SMOOTH, 14), ball([.008, .224, -.012], [.008, .008, .004], bk, SMOOTH, 8)]
+        m += [tube([[0, .165 - i * .026, 0], [s * (.030 - i * .003), .160 - i * .026, 0], [s * (.052 - i * .006), .138 - i * .026, 0]], [.0045, .0042, .0025], w, SMOOTH, 6) for i in range(5) for s in (-1, 1)]
+        m += [tube([[0, .005, 0], [s * .022, -.018, 0], [s * .036, -.045, 0]], [.006, .008, .003], w, SMOOTH, 6) for s in (-1, 1)]
+        return join(m).moved(rot(0, 0, -12))
     raise SystemExit(f"unknown thing {name!r}")
 
 

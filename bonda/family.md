@@ -12,13 +12,13 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 # So far
 
 1. **బిర్యానీ మాయం!** Nanna's biryani is gone. Bujji and Bonda both ate it, then Amma says it was three days old. The rest was in Nanna's lunch box.
+2. **అమ్మ ఏం లేదంది!** Amma says "ఏం లేదు" and the men panic. On Bonda's advice Nanna confesses that his phone cost twenty thousand, not two, and Bujji that he got 9 in maths, not 90. She only meant there was nothing to cook, because Bonda had eaten the fish. Dinner for all three: ఏం లేదు.
 
 # Next ideas
 
 - Exam marks: Bujji hides his paper, Bonda "helps" by signing it with a paw.
 - TV remote war: everybody wants a different channel, Bonda is sitting on the remote.
 - Nanna's diet starts today. It lasts eleven seconds.
-- Amma says "ఏం లేదు" (it's nothing). Everyone panics.
 - Wi-Fi is gone. The family has to talk to each other.
 - Guests are coming: the good snacks appear, and nobody at home may touch them.
 - Nanna forgets the anniversary. Bonda sells him advice for ladoos.
@@ -27,3 +27,5 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 - Bonda goes on strike for better food.
 - Nanna tries to cook for one day.
 - The neighbour borrows sugar for the fifth time this week.
+- Nanna hides his new shirt's price tag. Bonda reads it out.
+- Bujji is told "five minutes" by everybody. He starts a stopwatch.
