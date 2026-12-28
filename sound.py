@@ -159,7 +159,15 @@ def splash(k):
     return band(k.noise(.7), 500, 5000) * np.exp(-t * 7) * (1 + .5 * k.drift(.03, -1, 1, len(t)))
 
 
-NAMES = dict(howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .46, "dry"), breath=(breath, .10, "dry"), static=(static, .085, "dry"),
+def engine(k, sec=7.):
+    """A motor a long way off, coming closer."""
+    t = ax(sec)
+    p = 2 * np.pi * np.cumsum(66 + 7 * t / sec + 2.5 * np.sin(t * 1.9) + 1.2 * np.sin(t * 5.3)) / RATE
+    s = np.tanh(sum(np.sin(p * h + h * h) / h ** .7 for h in range(1, 12)) * .7) * (1 + .3 * np.sin(p / 2))
+    return unit(band(s + k.noise(sec) * .2, 90, 800)) * (t / sec) ** 1.3 * np.clip((sec - t) / .8, 0, 1)
+
+
+NAMES = dict(engine=(engine, .30, "far"), howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .46, "dry"), breath=(breath, .10, "dry"), static=(static, .085, "dry"),
              owl=(owl, .16, "far"), boom=(boom, .85, "dry"), riser=(riser, .28, "dry"), splash=(splash, .40, "dry"), strike=(strike, .34, "dry"), ignite=(ignite, .30, "dry"))
 
 

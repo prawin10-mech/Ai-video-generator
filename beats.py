@@ -73,12 +73,12 @@ def embers(t, n=70, size=1.):
     return np.column_stack([p, p - [0, .012, 0], rng.uniform(.0014, .0035, n), k * .8, k * .30, k * .05, np.full(n, 1.5), np.zeros(n)])
 
 
-def smoke(pos, t, n=46, dark=.5, rise=1.5, spread=.55, light=(.5, .48, .5)):
+def smoke(pos, t, n=46, dark=.5, rise=1.5, spread=.55, light=(.5, .48, .5), thick=1., drift=1.4):
     rng = np.random.default_rng(8)
     u = ((t * .16 + rng.random(n)) % 1)
-    p = np.asarray(pos) + np.stack([u * 1.4 + (rng.random(n) - .5) * spread * (.4 + u), u * 5 * rise, (rng.random(n) - .5) * spread * (.4 + u)], 1)
+    p = np.asarray(pos) + np.stack([u * drift + (rng.random(n) - .5) * spread * (.4 + u), u * 5 * rise, (rng.random(n) - .5) * spread * (.4 + u)], 1)
     r = .16 + u * .75
-    al = np.sin(np.pi * np.clip(u * 1.05, 0, 1)) ** .8 * .16
+    al = np.sin(np.pi * np.clip(u * 1.05, 0, 1)) ** .8 * .16 * thick
     return np.column_stack([p, p, r, np.tile(np.array(light) * dark, (n, 1)), al, np.zeros(n)])
 
 
@@ -236,6 +236,8 @@ def held_item(name, t, ph=0.):
         return [G.recorder().moved(G.rot(5, -12, 6), q), G.hand(1, q + [.066, -.060, .006], [-.55, .62, .35], up=(.8, .5, -.5), curl=.66, thumb=.55)]
     if name == "wood":
         return [G.bundle().moved(G.rot(4, 0, 3), [0, -.215 + s, .40]), G.hand(-1, [-.20, -.27 + s, .36], [.75, .10, .75], up=(-.2, -.9, .3), curl=.55), G.hand(1, [.20, -.27 + s, .36], [-.75, .10, .75], up=(.2, -.9, .3), curl=.55)]
+    if name == "boughs":
+        return [G.boughs().moved(G.rot(4, -14, 3), [0, -.275 + s, .50]), G.hand(-1, [-.20, -.29 + s, .36], [.75, .10, .75], up=(-.2, -.9, .3), curl=.55), G.hand(1, [.20, -.29 + s, .36], [-.75, .10, .75], up=(.2, -.9, .3), curl=.55)]
     if name == "spear":
         pole = G.capped([[.19, -.55, .10], [.12, -.16, .50], [.02, .20, 1.15]], [.015, .0145, .012], np.ones(3) * .9, G.BARK, 10)
         return [pole, G.knife().moved(G.axes([-.10, .36, .65]), [.02, .21, 1.16]), G.hand(1, [.175, -.20 + s, .44], [-.75, .35, .30], up=(.35, .65, -.7), curl=.9, thumb=.9)]
@@ -253,7 +255,7 @@ def stand(W, t, L, pos=(0., 10.), yaw=(0, 0), pitch=(0, 0), height=(1.6, 1.6), i
     held = []
     if item:
         up = ease(t, item_in, item_in + .9)
-        held = [m.moved(t=[0, -.30 * (1 - up), 0]) for m in held_item(item, t)]
+        held = [m.moved(t=[0, -.50 * (1 - up), 0]) for m in held_item(item, t)]
     return dict(pos=p, ypr=(mix(yaw) + s[0], mix(pitch) + s[1], s[2]), fov=mix(fov)), held, [], [], {}, {}
 
 
@@ -314,7 +316,9 @@ def strike(W, t, L, hits=(1.0, 2.2, 3.5), catches=True, **o):
 
 
 def campfire(W, t, L, item=None, warm=True, size=1., dist=1.55, yaw=0., lift=(0., 0.), **o):
-    """Sit by the fire and warm the hands."""
+    """Sit by the fire and warm the hands. size=(from, to) makes the fire grow or die down."""
+    if isinstance(size, tuple):
+        size = size[0] + (size[1] - size[0]) * ease(t, L * .25, L * .9)
     s = sway(t, .9, 1)
     p = CAMP + np.array([-np.sin(np.radians(yaw)) * dist, .98 + s[3], -np.cos(np.radians(yaw)) * dist])
     k = ease(t, L * .35, L * .85)
@@ -325,7 +329,7 @@ def campfire(W, t, L, item=None, warm=True, size=1., dist=1.55, yaw=0., lift=(0.
         w = .018 * np.sin(t * 2.6)
         for sd in (-1, 1):
             held.append(G.hand(sd, [sd * (.115 + w * .5), -.44 + .255 * r + w * sd * .4, .43], [-sd * .10, .80, .62], up=(-sd * .15, .62, -.9), curl=.08 + .10 * bump(t, 1.5, 3.2), thumb=.2))
-    return cam, held, [], [embers(t, 80, size)], firelight(t, size), {}
+    return cam, held, [], [embers(t, int(80 * min(size, 1)), size)], firelight(t, size), {}
 
 
 def watch(W, t, L, who="eyes", n=3, near=(9., 6.), pos=None, yaw=(0, 0), fire=True, item=None, height=1.15, **o):
@@ -345,14 +349,17 @@ def watch(W, t, L, who="eyes", n=3, near=(9., 6.), pos=None, yaw=(0, 0), fire=Tr
         spread = [.25, -1.15, 1.35, -.5, 1.0, -1.6, .6][i % 7] if who != "figure" else o.get("side", .1)
         a = near[0] + (near[1] - near[0]) * ease(t, t0, L) + [0, 1.1, .6, 2, 1.6, 3, 2.6][i % 7]
         q = W.at(spread * (d[2] or 1), (p + d * a)[2], 0 if who == "wolf" else -.12)
-        face = np.degrees(np.arctan2(*(p - q)[[0, 2]]))
+        gone = max(t - o["leave"], 0) if o.get("leave") and who == "figure" else 0      # turns round and walks off
+        if gone:
+            q = W.at(spread * (d[2] or 1), (p + d * (a + 1.25 * max(gone - .5, 0)))[2], -.12) + [.03 * np.sin(gone * 5.6), .035 * abs(np.sin(gone * 5.6)), 0]
+        face = np.degrees(np.arctan2(*(p - q)[[0, 2]])) + 180 * ease(gone, 0, 1.)
         R = G.rot(face + (0 if who == "eyes" else (34 if i % 2 else -34)))
         blink = 0 if bump(t, t0 + 1.1 + i * .4, t0 + 1.28 + i * .4) > .3 else 1
         out.append(G.eyes(1.7 * blink * round(ease(t, t0, t0 + .25), 1) + .002, size=.016 if who == "wolf" else .024).moved(R, q))
         if who == "wolf":
             out.append(G.wolf(int(t * 2.4 + i) % 3).moved(R, q))
         if who == "figure":
-            out[-1] = G.figure().moved(R, q + [0, .12, 0])
+            out[-1] = G.figure().moved(R @ G.rot(0, 0, 2.2 * np.sin(gone * 5.6)), q + [0, .12, 0])
     look = firelight(t, .8) if fire else {}
     held = held_item(item, t) if item else []
     return cam, held, out, [embers(t, 40)] if fire else [], look, dict(red=.16 * ease(t, L * .5, L))
@@ -407,7 +414,8 @@ def frame(W, scene, t, film_t):
         st["torch"] = 15. * scene["torch"]
     parts = list(parts) + weather(scene.get("weather"), np.asarray(cam["pos"]), film_t, dark)
     if scene.get("smoke") is not None:
-        parts.append(smoke(scene["smoke"], film_t, light=np.asarray(st["ambup"]) * 1.1 + np.asarray(st["suncol"]) * .08))
+        sm = scene["smoke"] if isinstance(scene["smoke"], dict) else dict(pos=scene["smoke"])      # dict(pos=, n=, thick=, rise=, dark=) for a big column
+        parts.append(smoke(**sm, t=film_t, light=np.asarray(st["ambup"]) * 1.1 + np.asarray(st["suncol"]) * .08))
     here = np.asarray(st["pos"], float)
     amb = np.asarray(st["ambup"], float) * 1.7 + np.asarray(st["suncol"], float) * .22
     if W.snow > .3:

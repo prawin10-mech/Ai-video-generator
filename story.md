@@ -17,17 +17,18 @@
 - Every episode answers yesterday's question in the first ten seconds, and ends on a new one.
 
 ## Truth of the mystery (keep it consistent, reveal it slowly)
-- Eli saw a light through the trees after the crash and went for help. He found an old weather station and a man called Tomas, who has lived there alone for a long time.
+- Eli saw a light through the trees after the crash and went for help. The light was Tomas's lamp. Tomas, who has lived alone at an old weather station for a long time, met him and took him there.
 - The voice is Tomas. He read Mara's name on the flight papers Eli carried. He wants fires out because smoke brings **someone else**: two men who are searching for a case that was in the plane's cargo. Mara does not know about the case.
 - The figure on Day 1 is Tomas, checking whether she is alone.
+- The second set of prints on Day 2 is also Tomas, who found Eli in the trees and walked him to the station.
 - He sounds like a threat and turns out to be the one keeping her alive. Eli is hurt but living.
 
 ## So far
 - **Day 1, Come Home, Mom:** Mara wakes by the wreck. Eli is gone, his tracks lead into the trees. She finds Junie's drawing, gets a fire going, counts "one". The dead radio says "Mara, put the fire out." Someone in a hooded coat is standing in the trees.
+- **Day 2, The Choice:** she shouts; the figure turns and walks away without a word. She keeps the fire, makes a bed of spruce branches, counts "two", wakes at 04:10 to a dead fire and blows one coal back to life. In the morning a second set of boot prints runs beside Eli's: he left *with* somebody. An engine is coming towards her smoke, and the radio says "Mara, hide."
 
 ## The ten days
-- **Day 2, The Choice:** she shouts, the figure walks away. Put the fire out at -19°C, or trust nobody? She keeps it burning, low. At dawn: a second set of tracks beside Eli's, and the fire's smoke has been seen. A distant engine.
-- **Day 3, Eli's Scarf:** she follows the tracks. The stream, boiling water. Eli's scarf tied to a branch, knotted on purpose, pointing somewhere.
+- **Day 3, Eli's Scarf:** opens on the engine at her camp (the two searching men, heard but not seen clearly; she hides, and they go through her camp without calling her name, which is why she does not come out). Then she follows the tracks. The stream, boiling water. Eli's scarf tied to a branch, knotted on purpose, pointing somewhere.
 - **Day 4, White:** blizzard. She digs in and shares the last food with the recorder. The voice returns: "They are looking for the plane. Not for you."
 - **Day 5, The Case:** back at the wreck, someone has been inside. The cargo is gone through. She finds what they missed.
 - **Day 6, Wolves:** make yourself big, never run. A shot in the dark drives them off. Who fired?

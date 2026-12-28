@@ -541,6 +541,30 @@ def bundle(n=11, length=.62, seed=3):
 
 
 @lru_cache(32)
+def boughs(n=46, wide=.62, deep=.22, high=.13, seed=12):
+    """Cut spruce branches in a heap, lying along x. Held in the arms, or spread out as a bed."""
+    rng = np.random.default_rng(seed)
+    out, V, U, K = [], [], [], []
+    for i in range(n):
+        a = rng.normal(0, 34) + (180 if i % 2 else 0)
+        R = rot(90 + a, rng.normal(4, 10), rng.normal(0, 38))
+        c = np.array([rng.uniform(-.5, .5) * wide, rng.uniform(0, 1) * high, rng.uniform(-.5, .5) * deep])
+        l, w = rng.uniform(.17, .30), rng.uniform(.055, .085)
+        out.append(tube([c - R @ [0, 0, l], c, c + R @ [0, 0, l * .8]], [.006, .005, .002], np.ones(3) * .8, BARK, 5))
+        tone = (PINE * .55 + PINE.mean() * .25) * rng.uniform(.5, 1.5)
+        for tilt in (.3, -.3):
+            q = [c + R @ np.array([sx * w, sx * tilt * w, sz * l]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            u = [(19.05, -1), (20.95, -1), (20.95, 1.), (19.05, 1.)]
+            for t in ((0, 1, 2), (0, 2, 3)):
+                V.append([q[j] for j in t]); U.append([u[j] for j in t]); K.append(tone)
+    V = np.array(V)
+    N = unit(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]))
+    N *= np.where(N[:, 1:2] < 0, -1, 1)
+    out.append(Mesh(V, np.repeat(N[:, None], 3, 1), np.array(K), NEEDLE, np.array(U)))
+    return join(out)
+
+
+@lru_cache(32)
 def firepit(seed=2, lit=True):
     rng = np.random.default_rng(seed)
     out = []
