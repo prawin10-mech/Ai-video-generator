@@ -228,6 +228,9 @@ def thing(name):
         m += [tube([[0, .165 - i * .026, 0], [s * (.030 - i * .003), .160 - i * .026, 0], [s * (.052 - i * .006), .138 - i * .026, 0]], [.0045, .0042, .0025], w, SMOOTH, 6) for i in range(5) for s in (-1, 1)]
         m += [tube([[0, .005, 0], [s * .022, -.018, 0], [s * .036, -.045, 0]], [.006, .008, .003], w, SMOOTH, 6) for s in (-1, 1)]
         return join(m).moved(rot(0, 0, -12))
+    if name == "note":                                       # an invented bank note
+        g, dk = hexc("#A9C48A"), hexc("#4E7A46")
+        return join([box([.20, .100, .003], dk, SMOOTH), box([.186, .086, .004], g, SMOOTH), box([.150, .008, .005], dk, SMOOTH).moved(t=[0, .030, 0]), box([.150, .008, .005], dk, SMOOTH).moved(t=[0, -.030, 0]), ball([0, 0, -.002], [.020, .020, .003], dk, SMOOTH, 14)]).moved(rot(0, 0, 8), [0, .055, -.01])
     raise SystemExit(f"unknown thing {name!r}")
 
 

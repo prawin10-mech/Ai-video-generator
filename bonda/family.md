@@ -13,6 +13,7 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 
 1. **బిర్యానీ మాయం!** Nanna's biryani is gone. Bujji and Bonda both ate it, then Amma says it was three days old. The rest was in Nanna's lunch box.
 2. **అమ్మ ఏం లేదంది!** Amma says "ఏం లేదు" and the men panic. On Bonda's advice Nanna confesses that his phone cost twenty thousand, not two, and Bujji that he got 9 in maths, not 90. She only meant there was nothing to cook, because Bonda had eaten the fish. Dinner for all three: ఏం లేదు.
+3. **మేము చుట్టాలం!** The ladoos are only for guests, so Nanna, Bujji and Bonda come to their own house as guests. Nanna says "వద్దండీ!" out of habit and loses them, Bujji calls him అంకుల్ and gets five hundred, Amma "keeps it safe". Bonda ate the ladoos as a guest too, so Amma brings his suitcase: "ఎప్పుడు వెళ్తున్నారు?" మ్యావ్!
 
 # Next ideas
 
@@ -20,7 +21,6 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 - TV remote war: everybody wants a different channel, Bonda is sitting on the remote.
 - Nanna's diet starts today. It lasts eleven seconds.
 - Wi-Fi is gone. The family has to talk to each other.
-- Guests are coming: the good snacks appear, and nobody at home may touch them.
 - Nanna forgets the anniversary. Bonda sells him advice for ladoos.
 - Bujji wants a holiday, so he invents a fever. Amma brings the bitter kashayam.
 - Power cut at the best part of the match.
@@ -29,3 +29,4 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 - The neighbour borrows sugar for the fifth time this week.
 - Nanna hides his new shirt's price tag. Bonda reads it out.
 - Bujji is told "five minutes" by everybody. He starts a stopwatch.
+- Bujji asks Amma for the five hundred she is keeping safe. She shows him the bill for raising him.

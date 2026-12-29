@@ -50,7 +50,7 @@ People, their positions and things stay from shot to shot until you change them.
 - Arms: down, hips, shrug, point, pointl, up, belly, head, fold, chin, pot, wave, namaste, run, scold.
 - `look`: a person's name, `"cam"`, or `(x, y)` from -1 to 1. If left out, they look at whoever is talking.
 - `rice=True` puts food crumbs at the corner of a person's mouth. Set it back to `False` afterwards.
-- Things: phone, tiffin, chappal, paper, remote, spoon, ladoo, ladoo_box, broom, gift, cup, pot, pot_lid, idli, biryani, empty, bag, fishbone.
+- Things: phone, tiffin, chappal, paper, remote, spoon, ladoo, ladoo_box, broom, gift, cup, pot, pot_lid, idli, biryani, empty, bag, fishbone, note (money).
 - Sounds: boing, whoosh, pop, ding, scratch, sting (dun dun dun), badum (joke drum), burp, gurgle, thud, slam, knock, run, crickets, wah (sad trumpet), meow, slap, phone, tada, flush, blip.
 
 **Places.** x is left to right, z is away from the camera, y is up. The kitchen table is at x -.75 to .75, z -.15 to .63, its top at y .65 (`T`). People stand behind it at z .84 to 1.3 with at least .5 m between them. Bonda sits on the table at `(-.40, T, .14)`. In the wide view, x runs from about -.75 to .95 at z 1. In the hall, keep people at z .6 to 1.3; the bathroom door is at x .62, z 2.0.
