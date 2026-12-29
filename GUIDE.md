@@ -37,10 +37,14 @@ Every scene: `beat`, `len`, `vo`, `light` ("day", "dusk", "night", "storm", or a
 | `sky` | `z`, `pitch=(6, 38)`, `fire=True` to look up from camp |
 | `shelter` | `close=True` to fall asleep. Needs "leanto" |
 | `stream` | `drink=True`. The world needs `stream=<z>`, with nothing else placed within 6 m of it |
+| `hide` | `pos`, `yaw`, `fov`, `men=((x, z), (x, z))` measured from the camp in x, `turn` second when the first man looks her way. Behind cut branches |
+| `boil` | `pos=(side, z)`, `pitch`, `item`. A small fire away from camp with a cup of water at a rolling boil. Put `G.firepit()` there with `extra` |
+
+Also: `item="mug"`, `glim=(side, z, up, off)` in `stand` is a far lamp that goes out, `scarf=((x, z, up), (x, z, up))` in any scene ties Eli's scarf between two points, `water=.5` adds the sound of the stream. A third voice style in `CAST`, "away", is a stranger some way off (`man`, `man2`).
 
 Snow blowing over the ground, mist, snow falling off branches, powder from steps, breath, ash, smoke and swaying trees are added by themselves. `look=dict(wind=2.0)` makes the trees move more.
 
-Sounds: howl, growl, twig, heart, breath, static, owl, boom, riser, splash, strike, ignite. Steps, fire, wind, rain and heartbeat are added by themselves.
+Sounds: motor (close, then switched off), leaves (motor driving away), bubbles, engine, howl, growl, twig, heart, breath, static, owl, boom, riser, splash, strike, ignite. Steps, fire, wind, rain and heartbeat are added by themselves.
 
 World: `seed` (a new number is a new forest), `trees` pine / autumn / bare / mixed, `snow` 0 to 1 (0.75 is deep), `stream`. The trail runs along z from 0 to 90 and the camp is at z=40. The maker stops if the camera would touch a tree. If a tree blocks the view in the stills, move `z` or change `seed`.
 Boot prints: `extra=lambda W, G: [G.tracks(W, z_from, z_to, side, drift)]`.

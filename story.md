@@ -20,16 +20,18 @@
 - Eli saw a light through the trees after the crash and went for help. The light was Tomas's lamp. Tomas, who has lived alone at an old weather station for a long time, met him and took him there.
 - The voice is Tomas. He read Mara's name on the flight papers Eli carried. He wants fires out because smoke brings **someone else**: two men who are searching for a case that was in the plane's cargo. Mara does not know about the case.
 - The figure on Day 1 is Tomas, checking whether she is alone.
+- The light on the hill at the end of Day 3 is the weather station. Tomas put it out because the two men were about. Eli tied the scarf for her while Tomas walked him there, and they waded the stream to hide their trail.
+- The two men came on a snow machine. One wears a rust coat, the other a dark blue one, both with head lamps. They have not seen her, but they know somebody is alive.
 - The second set of prints on Day 2 is also Tomas, who found Eli in the trees and walked him to the station.
 - He sounds like a threat and turns out to be the one keeping her alive. Eli is hurt but living.
 
 ## So far
 - **Day 1, Come Home, Mom:** Mara wakes by the wreck. Eli is gone, his tracks lead into the trees. She finds Junie's drawing, gets a fire going, counts "one". The dead radio says "Mara, put the fire out." Someone in a hooded coat is standing in the trees.
 - **Day 2, The Choice:** she shouts; the figure turns and walks away without a word. She keeps the fire, makes a bed of spruce branches, counts "two", wakes at 04:10 to a dead fire and blows one coal back to life. In the morning a second set of boot prints runs beside Eli's: he left *with* somebody. An engine is coming towards her smoke, and the radio says "Mara, hide."
+- **Day 3, Eli's Scarf:** two men with head lamps go through her camp ("Fire's still warm." "So somebody's alive." He didn't sound happy about it). They never call her name, so she stays hidden. She follows the two sets of prints for five hours until they walk into a stream, boils water in a blue enamel cup over a tiny fire and counts "three". Eli's yellow scarf is tied between two thin trees on the near bank, pulled tight like an arrow. It points across the stream at a light on the hill, and somebody turns the light off.
 
 ## The ten days
-- **Day 3, Eli's Scarf:** opens on the engine at her camp (the two searching men, heard but not seen clearly; she hides, and they go through her camp without calling her name, which is why she does not come out). Then she follows the tracks. The stream, boiling water. Eli's scarf tied to a branch, knotted on purpose, pointing somewhere.
-- **Day 4, White:** blizzard. She digs in and shares the last food with the recorder. The voice returns: "They are looking for the plane. Not for you."
+- **Day 4, White:** opens on the light: she looks at the dark hill, the lamp does not come back, and the snow arrives before she can cross (she never wades; later she finds a safe way over). Blizzard. She digs in and shares the last food with the recorder. The voice returns: "They are looking for the plane. Not for you."
 - **Day 5, The Case:** back at the wreck, someone has been inside. The cargo is gone through. She finds what they missed.
 - **Day 6, Wolves:** make yourself big, never run. A shot in the dark drives them off. Who fired?
 - **Day 7, Tomas:** the figure speaks face to face, hood down in the dark. "Your friend is alive."

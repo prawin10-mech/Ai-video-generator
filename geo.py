@@ -752,6 +752,66 @@ def tracks(W, z0, z1, side=0., drift=0., gap=.68, seed=3):
     return join(out)
 
 
+@lru_cache(4)
+def mug():
+    """A blue enamel cup full of water, standing on y=0. Its handle points along +x."""
+    blue, rim = hexc("#2E5E8C"), hexc("#D8D6CC")
+    out = [lathe([[.001, .002], [.040, .002], [.047, .010], [.048, .086], [.051, .092]], blue, SMOOTH, 36), lathe([[.051, .092], [.0535, .0945], [.051, .0965], [.046, .093]], rim * .8, SMOOTH, 36),
+           lathe([[.046, .094], [.0455, .070], [.045, .060]], rim * .55, SMOOTH, 36), lathe([[.0455, .074], [.02, .0742], [.0005, .0742]], hexc("#33474C") * .8, SMOOTH, 30)]
+    a = np.linspace(-1.35, 1.35, 12)
+    out.append(tube(np.stack([.046 + .034 * np.cos(a), .050 + .030 * np.sin(a), 0 * a], 1), np.full(12, .0048), blue, SMOOTH, 10))
+    return join(out)
+
+
+def sapling(seed=6, height=2.5, twigs=5):
+    """A thin bare tree, to tie things to."""
+    rng = np.random.default_rng(seed)
+    s = np.linspace(0, 1, 9)
+    p = np.stack([.05 * np.sin(s * 5), s * height - .1, .04 * np.sin(s * 4 + 1)], 1)
+    out = [tube(p, .026 * (1 - .75 * s), np.ones(3) * .9, BARK, 10)]
+    for k in range(twigs):
+        b, a = p[rng.integers(6, 9)], rng.uniform(0, 6.28)
+        d, ln = np.array([np.cos(a), rng.uniform(.4, 1.1), np.sin(a)]), rng.uniform(.2, .45)
+        out.append(tube([b, b + d * ln * .5 + rng.normal(0, .02, 3), b + d * ln], [.009, .006, .002], np.ones(3) * .85, BARK, 6))
+    return join(out)
+
+
+def scarf(a, b, t=0.):
+    """A yellow scarf knotted round a thin tree at a and pulled tight to another one at b. The loose end moves in the wind."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    yel, pale = hexc("#E8AC22"), hexc("#EFE6CF")
+
+    def strip(c, wide, wv, ruck=.012, ends=False):
+        n, q = len(c), np.linspace(-.5, .5, 11)
+        wide, wv = np.broadcast_to(wide, n), np.broadcast_to(np.asarray(wv, float), (n, 3))
+        nn = unit(np.cross(np.gradient(c, axis=0), wv))
+        V = c[:, None] + wv[:, None] * (q[None] * wide[:, None])[..., None] + nn[:, None] * (ruck * np.sin(q[None] * 21 + np.arange(n)[:, None] * .22))[..., None]
+        N = unit(np.cross(np.gradient(V, axis=0), np.gradient(V, axis=1)))
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
+        U = np.stack(np.broadcast_arrays(q[None] * 24, s[:, None] * 105), -1)
+        m = grid(V, N, yel, CLOTH, U)
+        sm = np.tile(np.broadcast_to(s[:-1, None], (n - 1, 10)).reshape(-1), 2)
+        far = s[-1] - sm
+        band = ends & (((far > .07) & (far < .10)) | ((far > .13) & (far < .16)))      # two pale stripes near the end
+        m.K = np.where(band[:, None], pale, yel).astype(np.float32)
+        back = Mesh(m.V[:, ::-1] - m.N[:, ::-1] * .004, -m.N[:, ::-1], m.K, m.M, m.U[:, ::-1])
+        return join([m, back])
+    out, up = [], np.array([0, 1., 0])
+    s = np.linspace(0, 1, 40)[:, None]
+    out.append(strip(a + (b - a) * s - up * .035 * np.sin(np.pi * s), .07 + .10 * np.sin(np.pi * s[:, 0]) ** .6, up))      # the tight part
+    side = unit(np.cross(up, b - a))
+    for e, k in ((a, 1.), (b, .8)):                          # loops and knots
+        w = np.linspace(0, 6.3, 26)
+        for dy in (-.022, .022):
+            out.append(tube(e + np.stack([.034 * np.cos(w), dy + .010 * np.sin(w * 2), .034 * np.sin(w)], 1), np.full(26, .019 * k), yel, CLOTH, 12, .10, 1, uv=(12, 105)))
+        out.append(ball(e - side * .045, [.036 * k, .040 * k, .034 * k], yel * .92, CLOTH, 14, .5, 4))
+    q = np.linspace(0, 1, 60)
+    blow = .10 * np.sin(t * 2.1 - q * 4) * q + .05 * np.sin(t * 5.3 - q * 9) * q + .12 * q
+    c = a - side * (.06 + .03 * q)[:, None] - up * (.52 * q)[:, None] + unit(b - a) * blow[:, None]
+    out.append(strip(c, .07 + .11 * q ** .5, unit(b - a), .009, True))
+    return join(out)
+
+
 def _line(pts, w, col, y=.0009):
     p = np.asarray(pts, float)
     d = unit(np.gradient(p, axis=0))

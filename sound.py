@@ -167,7 +167,32 @@ def engine(k, sec=7.):
     return unit(band(s + k.noise(sec) * .2, 90, 800)) * (t / sec) ** 1.3 * np.clip((sec - t) / .8, 0, 1)
 
 
-NAMES = dict(engine=(engine, .30, "far"), howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .46, "dry"), breath=(breath, .10, "dry"), static=(static, .085, "dry"),
+def motor(k, sec=6.):
+    """The same motor close by, running and then switched off."""
+    t = ax(sec)
+    off = np.clip((sec - t) / 1.1, 0, 1)
+    p = 2 * np.pi * np.cumsum((58 + 5 * np.sin(t * 2.3) + 2 * np.sin(t * 7.1)) * (.35 + .65 * off)) / RATE
+    s = np.tanh(sum(np.sin(p * h + h * h) / h ** .7 for h in range(1, 14)) * .8) * (1 + .4 * np.sin(p / 2))
+    return unit(band(s + k.noise(sec) * .25, 70, 1300)) * off ** .6
+
+
+def leaves(k, sec=7.):
+    """The motor driving away."""
+    return engine(k, sec)[::-1]
+
+
+def bubbles(k, sec=9.):
+    """Water boiling hard in a small cup."""
+    y = np.zeros(len(ax(sec)))
+    for at in np.cumsum(k.rng.exponential(.028, int(sec / .028))):
+        q = ax(k.rng.uniform(.02, .05))
+        i, f = int(at * RATE), k.rng.uniform(260, 900)
+        if i + len(q) < len(y):
+            y[i:i + len(q)] += np.sin(2 * np.pi * f * (q + 9 * q * q)) * np.sin(np.pi * q / q[-1]) * k.rng.uniform(.1, 1)
+    return y * np.clip(ax(sec) / .5, 0, 1) * np.clip((sec - ax(sec)) / .5, 0, 1)
+
+
+NAMES = dict(motor=(motor, .26, "far"), leaves=(leaves, .26, "far"), bubbles=(bubbles, .055, "dry"), engine=(engine, .30, "far"), howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .46, "dry"), breath=(breath, .10, "dry"), static=(static, .085, "dry"),
              owl=(owl, .16, "far"), boom=(boom, .85, "dry"), riser=(riser, .28, "dry"), splash=(splash, .40, "dry"), strike=(strike, .34, "dry"), ignite=(ignite, .30, "dry"))
 
 
@@ -215,8 +240,8 @@ def make(ep, starts, total, path, lines=()):
         L, b, w = s["len"], s["beat"], s.get("weather")
         spans.append((a, a + L, {"blizzard": 1.9, "snow": .55, "rain": .5}.get(w, .42) * (.6 if b == "shelter" else 1)))
         moods.append((a, a + L, s.get("mood", "tense" if b == "watch" else "hope" if b in ("campfire", "shelter") else "lonely")))
-        if b in ("campfire", "shelter") or (b == "watch" and s.get("fire", True)) or (b == "sky" and s.get("fire")):
-            fire.append((a, a + L, .8 if b == "campfire" else .45))
+        if b in ("campfire", "shelter", "boil") or (b == "watch" and s.get("fire", True)) or (b == "sky" and s.get("fire")):
+            fire.append((a, a + L, .8 if b == "campfire" else .30 if b == "boil" else .45))
         if b == "walk":
             m = s.get("mode", "walk")
             n, t = 0, 0.
@@ -249,8 +274,8 @@ def make(ep, starts, total, path, lines=()):
             m = smooth_curve(k, [(a, a + L, 1.)], .4)
             for ch in range(2):
                 k.dry[ch] += band(k.noise(total)[:k.n], 900, 7500) * m * .055
-        if b == "stream":
-            m = smooth_curve(k, [(a, a + L, 1.)], .4)
+        if b == "stream" or s.get("water"):
+            m = smooth_curve(k, [(a, a + L, 1. if b == "stream" else s["water"])], .4)
             for ch in range(2):
                 k.dry[ch] += (unit(band(k.noise(total)[:k.n], 350, 2600)) * k.drift(.09, .4, 1) + unit(band(k.noise(total)[:k.n], 120, 500)) * .5) * m * .035
     # wind
@@ -295,12 +320,15 @@ def make(ep, starts, total, path, lines=()):
         y = np.interp(np.arange(n) * 24000 / RATE, np.arange(len(y)), y)
         if how == "radio":
             y = radio(y)
+        elif how == "away":                                                  # a stranger, some way off between the trees
+            y = band(y, 200, 3600)
+            y = y + room(np.stack([y, y]), 1.1, 2600, k.rng)[0] * .55
         else:
             y = band(y, 85, 11000) + band(y, 110, 260) * .22                 # close to the microphone
             e = np.sqrt(np.convolve(y ** 2, np.ones(1200) / 1200, "same")) + 1e-5
             y = y * (e / np.percentile(e, 90)).clip(.05) ** -.32               # even out loud and quiet words
-        y = y / np.sqrt(np.mean(y[np.abs(y) > np.abs(y).max() * .05] ** 2)) * .16
-        if how != "radio":                       # she is freezing: a faint shiver, and air before each line
+        y = y / np.sqrt(np.mean(y[np.abs(y) > np.abs(y).max() * .05] ** 2)) * (.105 if how == "away" else .16)
+        if how not in ("radio", "away"):                       # she is freezing: a faint shiver, and air before each line
             tt = np.arange(len(y)) / RATE
             y = y * (1 + .035 * np.sin(2 * np.pi * 8.3 * tt + np.sin(tt * 3) * 2))
             b = inhale(k.rng, .30 + .22 * k.rng.random(), .030)

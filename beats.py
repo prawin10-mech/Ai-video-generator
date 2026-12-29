@@ -234,6 +234,9 @@ def held_item(name, t, ph=0.):
     if name == "recorder":
         q = np.array([.035, -.105 + s, .33])
         return [G.recorder().moved(G.rot(5, -12, 6), q), G.hand(1, q + [.066, -.060, .006], [-.55, .62, .35], up=(.8, .5, -.5), curl=.66, thumb=.55)]
+    if name == "mug":
+        q = np.array([.02, -.17 + s, .40])
+        return [G.mug().moved(G.rot(-20, 3, 2), q), G.hand(1, q + [.085, .002, -.015], [-.75, .45, .35], up=(.7, .5, -.5), curl=.72, thumb=.55), G.hand(-1, q + [-.085, -.010, .0], [.72, .45, .30], up=(-.7, .5, -.5), curl=.55, thumb=.4)]
     if name == "wood":
         return [G.bundle().moved(G.rot(4, 0, 3), [0, -.215 + s, .40]), G.hand(-1, [-.20, -.27 + s, .36], [.75, .10, .75], up=(-.2, -.9, .3), curl=.55), G.hand(1, [.20, -.27 + s, .36], [-.75, .10, .75], up=(.2, -.9, .3), curl=.55)]
     if name == "boughs":
@@ -247,8 +250,8 @@ def held_item(name, t, ph=0.):
 
 
 # ---------------------------------------------------------------- the beats
-def stand(W, t, L, pos=(0., 10.), yaw=(0, 0), pitch=(0, 0), height=(1.6, 1.6), item=None, when=(.1, .9), item_in=.0, fov=(72, 72), **o):
-    """Stand or kneel in one place and look around, with or without something in the hands."""
+def stand(W, t, L, pos=(0., 10.), yaw=(0, 0), pitch=(0, 0), height=(1.6, 1.6), item=None, when=(.1, .9), item_in=.0, fov=(72, 72), glim=None, **o):
+    """Stand or kneel in one place and look around. glim=(side, z, up, off) is a far lamp that goes out."""
     s, k = sway(t, 1., 4), ease(t, L * when[0], L * when[1])
     mix = lambda a: a[0] + (a[1] - a[0]) * k
     p = W.at(pos[0], pos[1], mix(height) + s[3])
@@ -256,7 +259,69 @@ def stand(W, t, L, pos=(0., 10.), yaw=(0, 0), pitch=(0, 0), height=(1.6, 1.6), i
     if item:
         up = ease(t, item_in, item_in + .9)
         held = [m.moved(t=[0, -.50 * (1 - up), 0]) for m in held_item(item, t)]
-    return dict(pos=p, ypr=(mix(yaw) + s[0], mix(pitch) + s[1], s[2]), fov=mix(fov)), held, [], [], {}, {}
+    world, parts = [], []
+    if glim:
+        lamp(world, parts, W.at(*glim[:3]), p, (1 - ease(t, glim[3], glim[3] + .12)) * (1 - .5 * bump(t, glim[3] - .5, glim[3] - .3)), .17)
+    return dict(pos=p, ypr=(mix(yaw) + s[0], mix(pitch) + s[1], s[2]), fov=mix(fov)), held, world, parts, {}, {}
+
+
+def lamp(world, parts, q, eye, k, r=.03, col=(1., .62, .26)):
+    """A small light far away, with a soft glow in the cold air. k: 0 off, 1 on."""
+    if k < .02:
+        return
+    c = np.asarray(col)
+    world.append(G.ball(q, r, c * 9 * k, G.GLOW, 8))
+    q = q + G.unit(np.asarray(eye, float) - q) * .25
+    for m, a in ((2.5, .30), (6, .10), (13, .035)):
+        parts.append(np.r_[q, q, r * m, c * 2.2 * k, a * k, 0][None])
+
+
+def hide(W, t, L, pos=(0., 51.), height=(.95, .70), yaw=(180, 180), pitch=(0, 0), men=((-1.7, 39.4), (1.6, 40.6)), turn=None, fov=(58, 58), **o):
+    """Crouch behind cut branches and watch two men with head lamps. turn: second when one looks your way."""
+    s, k = sway(t, 1.3, 3), ease(t, 0, L * .35)
+    mix = lambda a, q=ease(t, 0, L): a[0] + (a[1] - a[0]) * q
+    p = W.at(pos[0], pos[1], height[0] + (height[1] - height[0]) * k + s[3])
+    cam = dict(pos=p, ypr=(mix(yaw) + s[0], mix(pitch) + s[1], s[2]), fov=mix(fov))
+    world, parts = [], []
+    for i, (x, z) in enumerate(men):
+        q = np.array([G.CAMP[0] + x + (-.35 if i else .45) * ease(t, .5, L * .7), 0, z])
+        q[1] = float(W.y(q[0], q[2])) - .06 + .02 * abs(np.sin(t * 3 + i)) * bump(t, .5, L * .7)
+        away = np.degrees(np.arctan2(*(p - q)[[0, 2]]))
+        face = np.degrees(np.arctan2(*(G.CAMP - q)[[0, 2]])) + 14 * np.sin(t * .8 + i * 2)
+        if turn and i == 0:
+            d = (away - face + 180) % 360 - 180
+            face += d * ease(t, turn, turn + 1.1)
+        R = G.rot(face)
+        m = G.figure()
+        world.append(G.Mesh(m.V, m.N, m.K * (np.array([1.6, 2.2, 3.6]) if i else np.array([5.5, 3.0, 1.3])), m.M, m.U).moved(R, q, 1.02 - .05 * i))
+        front = float(np.clip(np.cos(np.radians(face - away)), 0, 1))
+        lamp(world, parts, q + R @ [0, 1.80, .16], p, .25 + .75 * front ** 3, .022 + .012 * front ** 3, (.85, .93, 1.))
+    b = .008 * np.sin(t * 1.7)
+    held = [G.boughs(80, .95, .20, .20, 5).moved(G.rot(0, -20, 0), [0, -.40 + b, .55]),
+            G.hand(1, [.17, -.245 + b, .44], [-.55, .35, .75], up=(.3, .9, -.3), curl=.6), G.hand(-1, [-.19, -.265 + b, .42], [.55, .30, .75], up=(-.3, .9, -.3), curl=.65)]
+    return cam, held, world, parts, {}, dict(red=.10 * ease(t, L * .5, L))
+
+
+def boil(W, t, L, pos=(0., 66.), size=.42, item=None, dist=.95, height=.78, pitch=-34, lift=(0., 0.), cup=(.05, .06, -.25), **o):
+    """A small fire away from camp with a cup of water boiling beside it. Put G.firepit() there with extra."""
+    s, c = sway(t, .8, 1), W.at(pos[0], pos[1])
+    k = ease(t, L * .3, L * .8)
+    cam = dict(pos=c + [0, height + s[3], -dist], ypr=(s[0], pitch + s[1] + lift[0] + (lift[1] - lift[0]) * k, s[2]), fov=66)
+    q, off = c + np.array(cup), c - CAMP
+    world, parts = [G.mug().moved(G.rot(35), q)], [embers(t, 26, .5) + np.r_[off, off, np.zeros(6)]]
+    rng = np.random.default_rng(3)
+    for i in range(26):                                      # big rolling bubbles
+        life = rng.uniform(.22, .5)
+        n = (t + rng.uniform(0, 1)) / life
+        r2 = np.random.default_rng(i * 977 + int(n))
+        a, r, u = r2.uniform(0, 6.28), .036 * r2.random() ** .6, n % 1
+        if u < .8:
+            world.append(G.ball(q + [r * np.cos(a), .0745, r * np.sin(a)], r2.uniform(.004, .010) * (.3 + u), np.array([.55, .62, .64]), G.SMOOTH, 6))
+    parts.append(smoke(q + [0, .09, 0], t * 2.2, 26, .9, .075, .05, (.42, .44, .47), .6, .04) * np.r_[np.ones(6), .085, np.ones(5)])
+    look = firelight(t, size)
+    look.update(lpos=look["lpos"] + off, lfix=look["lfix"] + off, fire=c + [0, .04, 0])
+    held = held_item(item, t) if item else []
+    return cam, held, world, parts, look, {}
 
 
 def wake(W, t, L, z=5., yaw=(-18, 0), pitch=(-38, 4), blink=(1.1, 1.6), wreck=False, **o):
@@ -381,26 +446,28 @@ def shelter(W, t, L, fire=True, close=False, **o):
     return dict(pos=p, ypr=(180 + s[0] * .6, -1 + 5 * k + s[1], 3 + s[2])), held, [], [embers(t)] if fire else [], firelight(t, .8) if fire else {}, dict(lids=lids)
 
 
-def stream(W, t, L, drink=True, **o):
+def stream(W, t, L, drink=True, item=None, **o):
     """Kneel at the water. The world needs stream=<z position>."""
     s, k = sway(t, .9, 7), ease(t, .2, 1.8)
     z = W.stream - 2.35
     p = W.at(0, z, 1.45 - .72 * k + s[3])
     up = ease(t, L * .55, L * .8)
-    held = []
-    if drink:
+    held = held_item(item, t) if item else []
+    if drink and not item:
         for sd in (-1, 1):
             held.append(G.hand(sd, [sd * .062, -.40 + .10 * ease(t, 1, 2) + .16 * up, .47 - .08 * up], [-sd * .30, .18 + .3 * up, .9], up=(-sd * .55, -.8, .25), curl=.42, thumb=.1))
     return dict(pos=p, ypr=(s[0], -14 - 22 * k + 14 * up + s[1], s[2]), fov=74), held, [], [], {}, {}
 
 
-BEATS = dict(stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream)
+BEATS = dict(stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream, hide=hide, boil=boil)
 
 
 def frame(W, scene, t, film_t):
     """Run one beat and add light, weather and the moving air around it."""
-    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look", "vo", "said", "late_title", "mood")}
+    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look", "vo", "said", "late_title", "mood", "scarf", "water")}
     cam, held, world, parts, look, post = BEATS[scene["beat"]](W, t, scene["len"], **o)
+    if scene.get("scarf"):                                    # ((x, z, up), (x, z, up)): Eli's scarf tied between two points, in any beat
+        world = world + [G.scarf(*[W.at(a - float(G.path_x(b)), b, c) for a, b, c in scene["scarf"]], t=film_t)]
     li = scene.get("light", "day")
     if isinstance(li, str):
         base, dark = LIGHTS[li](), 1. if li == "night" else .3 if li == "dusk" else 0.
