@@ -892,3 +892,64 @@ def figure():
     m = solid(f, (-.45, -.03, -.35), (.45, 1.90, .35), .017, hexc("#30363A") * .75, CLOTH)
     m.U = np.stack([m.V[..., 0] * 40 + m.V[..., 2] * 40, m.V[..., 1] * 55], -1)
     return m
+
+
+def _rough(V, col, seed=0):
+    """Hand-cut snow: soft normals and a little colour change from a grid of points."""
+    N = unit(np.cross(np.gradient(V, axis=0), np.gradient(V, axis=1)))
+    m = grid(V, N, col, SNOWM)
+    c = m.V.mean(1)
+    k = noise(c[:, 0] * 5 + c[:, 1] * 4 + seed, c[:, 2] * 5 + 9) * .5 + noise(c[:, 0] * 19 + c[:, 1] * 15, c[:, 2] * 19 + seed) * .5
+    m.K = (np.asarray(col) * (.72 + .36 * k)[:, None]).astype(np.float32)
+    return m
+
+
+@lru_cache(4)
+def den(elev=60., rh=.085, wide=1.15, high=1.05):
+    """A small room dug in a snowdrift, seen from inside, floor at y=0. An air hole goes through the roof, towards +z at this angle."""
+    e = np.radians(elev)
+    d = np.array([0, np.sin(e), np.cos(e)])
+    A = axes(d, (0, 0, -1))
+    th = np.r_[np.linspace(rh, .35, 14), np.linspace(.38, 2.75, 100)]
+    a = np.linspace(0, 2 * np.pi, 201)
+    T, P = np.meshgrid(th, a, indexing="ij")
+    q = np.stack([np.sin(T) * np.cos(P), np.sin(T) * np.sin(P), np.cos(T)], -1) @ A.T
+    r = 1 / np.sqrt((q[..., 0] / wide) ** 2 + (q[..., 1] / high) ** 2 + (q[..., 2] / wide) ** 2)
+    u, v = q[..., 0] * 3 + q[..., 1] * 2.1 + 20, q[..., 2] * 3 - q[..., 1] * 2.3 + 20
+    dent = (noise(u, v) - .5) * .16 + np.abs(noise(u * 2.6, v * 2.6) - .5) * .13 + (noise(u * 9, v * 9) - .5) * .018          # scoop marks
+    V = q * (r + dent * np.clip((T - rh) / .25, 0, 1))[..., None]
+    wall = np.stack([V[0] + d * s for s in (.17, .11, .05)])
+    return _rough(np.concatenate([wall, V]), (.80, .85, .93))
+
+
+def drift(depth=.2, wide=1.5, high=1.25, open_=.40):
+    """A snowdrift with a hollow dug into its -z side. depth: how far in she has got, in metres."""
+    x, y = np.meshgrid(np.linspace(-1, 1, 260), np.linspace(0, 1, 190), indexing="ij")
+    X, Y = x * wide * 1.6, y * 1.72                          # a face that leans back, then rounds over the top
+    top = high * np.exp(-(X / (wide * 1.15)) ** 4)
+    f = np.clip(Y / 1.72, 0, 1)
+    H, Z = top * np.sin(f * np.pi / 2) ** .9, -.50 + 1.5 * f ** 2 + .16 * X ** 2
+    Z = Z + (noise(X * 1.6 + 4, Y * 2 + 3) - .5) * .22 + (noise(X * 6, H * 7) - .5) * .035
+    rr = np.hypot(X / open_, (H - .42) / (open_ * .95)) * (1 + .20 * (noise(X * 5 + 9, H * 5) - .5))
+    hole = 1 / (1 + np.exp((rr - 1) * 7))
+    Z = Z + hole * depth + (np.abs(noise(X * 9, H * 9 + 5) - .5) * .11 - .02) * hole
+    m = _rough(np.stack([X, H - .03, Z], -1), (.80, .84, .92), 3)
+    q = m.V.mean(1)
+    inside = 1 / (1 + np.exp((np.hypot(q[:, 0] / open_, (q[:, 1] - .39) / (open_ * .95)) - .92) * 6))
+    m.K = (m.K * (1 - np.outer(inside, [.80, .72, .58]) * min(depth / .5, 1))).astype(np.float32)          # daylight fades to blue inside
+    return m
+
+
+@lru_cache(4)
+def chocolate(rows=3):
+    """The rest of a chocolate bar in plain silver foil, standing along +y, facing -z."""
+    br = hexc("#5A2E18")
+    out = [box([.062, .062, .011], hexc("#8E939C"), SNOWM, .3).moved(t=[0, -.030, .002])]
+    for i in range(3):
+        for j in range(rows):
+            out.append(box([.0185, .0185, .010], br * (1 + .12 * ((i + j) % 2)), SNOWM, .35).moved(t=[(i - 1) * .0190, .012 + j * .0190, 0]))
+    out.append(box([.054, .026, .002], hexc("#7A2E3A"), SNOWM, .3).moved(t=[0, -.036, -.0045]))        # a plain paper band
+    rng = np.random.default_rng(4)
+    for i in range(9):                                       # torn foil
+        out.append(ball([-.029 + i * .0072, .004 + rng.uniform(-.004, .004), -.006], [.006, .007, .002], hexc("#A4A9B2"), SNOWM, 7, .9, i))
+    return pin(join(out), "y")

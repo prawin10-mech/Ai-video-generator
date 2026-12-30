@@ -238,7 +238,7 @@ def make(ep, starts, total, path, lines=()):
     spans, fire, moods = [], [], []
     for s, a in zip(scenes, starts):
         L, b, w = s["len"], s["beat"], s.get("weather")
-        spans.append((a, a + L, {"blizzard": 1.9, "snow": .55, "rain": .5}.get(w, .42) * (.6 if b == "shelter" else 1)))
+        spans.append((a, a + L, {"blizzard": 1.9, "snow": .55, "rain": .5}.get(w, .42) * (.6 if b == "shelter" else .30 if b == "den" else 1)))
         moods.append((a, a + L, s.get("mood", "tense" if b == "watch" else "hope" if b in ("campfire", "shelter") else "lonely")))
         if b in ("campfire", "shelter", "boil") or (b == "watch" and s.get("fire", True)) or (b == "sky" and s.get("fire")):
             fire.append((a, a + L, .8 if b == "campfire" else .30 if b == "boil" else .45))
@@ -251,6 +251,14 @@ def make(ep, starts, total, path, lines=()):
                 t = n * STEP[m]
             for i in range(int(L / (1.3 if m == "run" else 2.6))):
                 k.put(k.dry, breath(k, .55 if m == "run" else 1.), a + .4 + i * (1.3 if m == "run" else 2.6), .10 if m == "run" else .05)
+        if b == "dig":
+            e = s.get("every", 1.15)
+            for i in range(int(L / e)):                      # scoop and throw
+                k.put(k.dry, step(k), a + (i + .30) * e, .40, .1)
+                k.put(k.dry, step(k), a + (i + .66) * e, .16, .4)
+        if b == "den" and s.get("poke"):
+            for q, v in ((-1.0, .30), (0., .75), (.28, .30)):
+                k.put(k.dry, step(k), a + s["poke"] + q, v, .05)
         if b == "strike":
             hits = s.get("hits", (1.0, 2.2, 3.5))
             for h in hits:

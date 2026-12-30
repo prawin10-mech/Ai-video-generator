@@ -39,8 +39,10 @@ Every scene: `beat`, `len`, `vo`, `light` ("day", "dusk", "night", "storm", or a
 | `stream` | `drink=True`. The world needs `stream=<z>`, with nothing else placed within 6 m of it |
 | `hide` | `pos`, `yaw`, `fov`, `men=((x, z), (x, z))` measured from the camp in x, `turn` second when the first man looks her way. Behind cut branches |
 | `boil` | `pos=(side, z)`, `pitch`, `item`. A small fire away from camp with a cup of water at a rolling boil. Put `G.firepit()` there with `extra` |
+| `dig` | `pos`, `depth=(from, to)`. Kneel at a snowdrift and dig into it with the blue cup |
+| `den` | `pos`, `eye=(up, forward)`, `pitch`, `item`, `poke` second when a stick breaks the air hole through the roof, `shut=True` hole snowed over, `star=True`, `wake=True`. Inside a room in the snow. Set the light with `look` as on Day 4. Never a fire inside, and the hole stays open |
 
-Also: `item="mug"`, `glim=(side, z, up, off)` in `stand` is a far lamp that goes out, `scarf=((x, z, up), (x, z, up))` in any scene ties Eli's scarf between two points, `water=.5` adds the sound of the stream. A third voice style in `CAST`, "away", is a stranger some way off (`man`, `man2`).
+Also: `item="chocolate"`, `item="mug"`, `glim=(side, z, up, off)` in `stand` is a far lamp that goes out, `scarf=((x, z, up), (x, z, up))` in any scene ties Eli's scarf between two points, `water=.5` adds the sound of the stream. A third voice style in `CAST`, "away", is a stranger some way off (`man`, `man2`).
 
 Snow blowing over the ground, mist, snow falling off branches, powder from steps, breath, ash, smoke and swaying trees are added by themselves. `look=dict(wind=2.0)` makes the trees move more.
 

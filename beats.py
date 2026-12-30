@@ -237,6 +237,9 @@ def held_item(name, t, ph=0.):
     if name == "mug":
         q = np.array([.02, -.17 + s, .40])
         return [G.mug().moved(G.rot(-20, 3, 2), q), G.hand(1, q + [.085, .002, -.015], [-.75, .45, .35], up=(.7, .5, -.5), curl=.72, thumb=.55), G.hand(-1, q + [-.085, -.010, .0], [.72, .45, .30], up=(-.7, .5, -.5), curl=.55, thumb=.4)]
+    if name == "chocolate":
+        q = np.array([.015, -.085 + s, .33])
+        return [G.chocolate().moved(G.rot(6, -14, 5), q), G.hand(1, q + [.080, -.085, .012], [-.55, .62, .35], up=(.8, .5, -.5), curl=.66, thumb=.55)]
     if name == "wood":
         return [G.bundle().moved(G.rot(4, 0, 3), [0, -.215 + s, .40]), G.hand(-1, [-.20, -.27 + s, .36], [.75, .10, .75], up=(-.2, -.9, .3), curl=.55), G.hand(1, [.20, -.27 + s, .36], [-.75, .10, .75], up=(.2, -.9, .3), curl=.55)]
     if name == "boughs":
@@ -322,6 +325,80 @@ def boil(W, t, L, pos=(0., 66.), size=.42, item=None, dist=.95, height=.78, pitc
     look.update(lpos=look["lpos"] + off, lfix=look["lfix"] + off, fire=c + [0, .04, 0])
     held = held_item(item, t) if item else []
     return cam, held, world, parts, look, {}
+
+
+def den(W, t, L, pos=(0., 60.), eye=(.42, -.25), yaw=(0, 0), pitch=(18, 30), when=(.1, .8), item=None, item_in=0., poke=None, shut=False, wake=False, star=False, fov=(74, 74), **o):
+    """Inside a room dug in a snowdrift. star=True: one star shows in the hole. poke: the second a stick breaks through the roof and makes the air hole. shut=True: no hole yet, or snowed over."""
+    s, c = sway(t, .7, 6), W.at(*pos)
+    k = ease(t, L * when[0], L * when[1])
+    mix = lambda a: a[0] + (a[1] - a[0]) * k
+    p = c + [0, eye[0] + s[3], eye[1]]
+    ypr = (mix(yaw) + s[0], mix(pitch) + s[1], s[2] + (7 * (1 - ease(t, .6, 2.2)) if wake else 0))
+    R, e = G.rot(*ypr), np.radians(60.)
+    d = np.array([0, np.sin(e), np.cos(e)])
+    hole = c + d * 1.075
+    world, parts = [G.den().moved(t=c), G.boughs(150, 1.5, 1.3, .07, 5).moved(t=c + [0, -.02, .15])], []
+    closed = poke is not None and t < poke or shut and poke is None
+    if closed:
+        world.append(G.ball(hole + d * .150, [.15, .12, .15], np.array([.60, .65, .74]), G.SNOWM, 24, .8, 3))
+    held = []
+    if poke is not None:                                     # push, push harder, through
+        up = ease(t, poke - 2.4, poke - 1.5) * (1 - ease(t, poke + .9, poke + 1.9))
+        go = -.30 + .22 * up + .05 * bump(t, poke - 1.3, poke - .6) + .40 * ease(t, poke - .12, poke + .10) * (1 - ease(t, poke + .4, poke + 1.6))
+        tip, grip = (hole + d * go - p) @ R, np.array([.13, -.20 - .25 * (1 - up), .40])
+        f = G.unit(tip - grip)
+        if up > .01:
+            held += [G.capped([grip - f * .30, grip + f * .2, tip], [.015, .014, .010], np.ones(3) * .9, G.BARK, 10), G.hand(1, grip + [.035, -.045, -.02], [-.62, .40, .45], up=(.45, .65, -.6), curl=.9, thumb=.9)]
+        for i, (t0, n) in enumerate(((poke - 1.0, 60), (poke, 420))):
+            u = t - t0
+            if 0 < u < 1.6:                                  # loose snow drops in
+                rng = np.random.default_rng(70 + i)
+                v = rng.normal(0, 1, (n, 3)) * [.20, .25, .20] - d * rng.uniform(0, .7, (n, 1))
+                q0 = hole - d * .04 + rng.normal(0, .035, (n, 3))
+                g = lambda w: q0 + v * w + np.array([0, -3.6, 0]) * w * w
+                parts.append(np.column_stack([g(u), g(max(u - .015, 0)), rng.uniform(.002, .009, n), np.tile([.5, .55, .65], (n, 1)) * o.get("dust", 1.), np.full(n, .7) * np.clip(1.6 - u, 0, 1), np.zeros(n)]))
+    if not closed:                                           # a few flakes find the way in, and glitter in the light
+        rng = np.random.default_rng(12)
+        n = 70
+        u = (t * .22 + rng.random(n)) % 1
+        q = hole - d * 1.25 * u[:, None] + np.stack([.10 * np.sin(t * .8 + rng.uniform(0, 6, n)), 0 * u, .10 * np.cos(t * .7 + rng.uniform(0, 6, n))], 1) * (.4 + u[:, None])
+        parts.append(np.column_stack([q, q, rng.uniform(.0010, .0024, n), np.tile([.55, .65, .85], (n, 1)) * o.get("dust", 1.), .8 * np.sin(np.pi * u), np.zeros(n)]))
+    if star and not closed:                                  # one star, right in the middle of the hole
+        q = p + G.unit(hole - p) * 3.6
+        lamp(world, parts, q, p, ease(t, poke or 0, (poke or 0) + 1.) * (.88 + .12 * np.sin(t * 5.1)), .012, (.80, .90, 1.))
+    if item:
+        w = ease(t, item_in, item_in + .9)
+        held += [m.moved(t=[0, -.50 * (1 - w), 0]) for m in held_item(item, t)]
+    lids = max(1 - ease(t, .05, .6), bump(t, .9, 1.3) ** .5) if wake else 0
+    return dict(pos=p, ypr=ypr, fov=mix(fov)), held, world, parts, dict(snow=0), dict(lids=float(lids if lids > .02 else 0))
+
+
+def dig(W, t, L, pos=(0., 60.), depth=(.15, .75), every=1.15, pitch=(-17, -13), **o):
+    """Kneel in front of a snowdrift and dig into it with the blue cup."""
+    s, k = sway(t, 1.3, 2), t / L
+    c = W.at(*pos)
+    u = (t / every) % 1
+    go = ease(u, .05, .42) - ease(u, .55, .95)               # reach in, scoop, throw
+    p = c + [0, .86 + s[3], -1.62 + .10 * go]
+    cam = dict(pos=p, ypr=(s[0] * 1.4, pitch[0] + (pitch[1] - pitch[0]) * k + s[1] - 2 * go, s[2] + 1.5 * go), fov=70)
+    side = ease(u, .50, .72) * (1 - ease(u, .82, 1.))
+    q = np.array([.06 + .15 * side, -.25 + .07 * go + .05 * side, .46 + .20 * go])
+    cup = G.rot(-25 - 40 * side, 38 * go - 8, 14 - 80 * side)
+    held = [G.mug().moved(cup, q), G.hand(1, q + [.085, -.02, -.05], [-.70, .35, .55], up=(.7, .5, -.5), curl=.78, thumb=.6),
+            G.hand(-1, [-.17, -.27 + .02 * go, .47 + .12 * go], [.35, .15, 1], up=(-.35, .9, -.1), curl=.42, thumb=.4)]
+    full = u > .36 and side < .8
+    held.append(G.ball(q + cup @ [0, .088 if full else .074, 0], [.047, .026, .047] if full else [.044, .008, .044], np.array([.80, .84, .92]), G.SNOWM, 12, .7, int(t / every)))
+    parts = []
+    for n0 in range(max(int(t / every) - 1, 0), int(t / every) + 1):
+        dt = t - (n0 + .66) * every
+        if 0 < dt < .8:
+            rng = np.random.default_rng(500 + n0)
+            n = 130
+            v = np.stack([rng.uniform(.7, 2.0, n), rng.uniform(.1, 1.2, n), rng.normal(.1, .35, n)], 1)
+            q0 = p + G.rot(*cam["ypr"]) @ np.array([.20, -.20, .50])
+            f = lambda w: q0 + v * w + np.array([.8, -3.4, 0]) * w * w
+            parts.append(np.column_stack([f(dt), f(max(dt - .015, 0)), rng.uniform(.002, .010, n), np.tile([.42, .46, .54], (n, 1)), np.full(n, .7 * (1 - dt / .8)), np.zeros(n)]))
+    return cam, held, [G.drift(round(depth[0] + (depth[1] - depth[0]) * k, 2)).moved(t=c)], parts, {}, {}
 
 
 def wake(W, t, L, z=5., yaw=(-18, 0), pitch=(-38, 4), blink=(1.1, 1.6), wreck=False, **o):
@@ -459,7 +536,7 @@ def stream(W, t, L, drink=True, item=None, **o):
     return dict(pos=p, ypr=(s[0], -14 - 22 * k + 14 * up + s[1], s[2]), fov=74), held, [], [], {}, {}
 
 
-BEATS = dict(stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream, hide=hide, boil=boil)
+BEATS = dict(stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream, hide=hide, boil=boil, den=den, dig=dig)
 
 
 def frame(W, scene, t, film_t):
@@ -485,7 +562,7 @@ def frame(W, scene, t, film_t):
         parts.append(smoke(**sm, t=film_t, light=np.asarray(st["ambup"]) * 1.1 + np.asarray(st["suncol"]) * .08))
     here = np.asarray(st["pos"], float)
     amb = np.asarray(st["ambup"], float) * 1.7 + np.asarray(st["suncol"], float) * .22
-    if W.snow > .3:
+    if W.snow > .3 and scene["beat"] != "den":
         gale = 2.4 if scene.get("weather") == "blizzard" else 1.
         q = [spindrift(W, here, film_t, amb, 900 if gale > 1 else 420, gale), mist(W, here, film_t, amb * .8, strength=.7 if dark > .5 else 1.), branch_snow(W, here, film_t, amb)]
         if scene["beat"] == "walk":
