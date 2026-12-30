@@ -33,7 +33,7 @@ People, their positions and things stay from shot to shot until you change them.
 | `room` | `"kitchen"` or `"hall"` (sofa, plant, bathroom door at right) |
 | `light` | `"morning"`, `"evening"`, `"night"` |
 | `cam` | `"wide"`, `"close nanna"`, `"big bujji"` (face only), `"low amma"` (from below, powerful), `"body nanna"`, `"follow bonda"`, `"two nanna bonda"`, `("at", (x, y, z), distance)` for a thing, `("free", camera, look_at, fov)` |
-| `say` | `[("who", "line", dict(wait=.3, speed=1.1, loud=1.1))]`. `"off:bonda"` = heard from behind a door |
+| `say` | `[("who", "line", dict(wait=.3, speed=1.1, loud=1.1))]`. `"off:bonda"` = heard from behind a door, `"tel:uncle"` = heard from a phone |
 | `people` | `dict(nanna=dict(pos=(x, y, z), yaw=0, mood=..., arms=..., look=..., hold="phone", hold2=..., hop=[times], shake=1))` |
 | `things` | `dict(anyname=("pot", (x, y, z), yaw))`, `None` removes it |
 | `sfx` | `[(time, "name", volume)]` |
@@ -47,7 +47,7 @@ People, their positions and things stay from shot to shot until you change them.
 **Anything about a person can change during a shot:** `mood=[(0, "happy"), ("E0", "shock")]`, `pos=[(0, (-1.6, 0, 1)), (.7, (-.2, 0, 1))]` (they walk by themselves), `arms=[...]`, `hold=[...]`.
 
 - Moods: neutral, happy, angry, shock, sad, smug, scared, lazy, pain, sly.
-- Arms: down, hips, shrug, point, pointl, up, belly, head, fold, chin, pot, wave, namaste, run, scold.
+- Arms: down, hips, shrug, point, pointl, up, belly, head, fold, chin, pot, wave, namaste, run, scold, ear (phone at the ear).
 - `look`: a person's name, `"cam"`, or `(x, y)` from -1 to 1. If left out, they look at whoever is talking.
 - `rice=True` puts food crumbs at the corner of a person's mouth. Set it back to `False` afterwards.
 - Things: phone, tiffin, chappal, paper, remote, spoon, ladoo, ladoo_box, broom, gift, cup, pot, pot_lid, idli, biryani, empty, bag, fishbone, note (money).

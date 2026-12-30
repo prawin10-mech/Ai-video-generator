@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FONTS = Path(__file__).parent / "fonts"
 WHITE, INK, YELLOW, RED = (255, 255, 255), (28, 16, 12), (255, 206, 56), (222, 58, 40)
-COLOR = dict(nanna=(110, 205, 255), bujji=(255, 214, 64), amma=(255, 140, 178), bonda=(255, 164, 82))
+COLOR = dict(uncle=(150, 232, 130), nanna=(110, 205, 255), bujji=(255, 214, 64), amma=(255, 140, 178), bonda=(255, 164, 82))
 
 
 @lru_cache(32)

@@ -281,7 +281,9 @@ def make(ep, starts, total, out):
         for q in s["said"]:
             y = resample_poly(q["y"], 2, 1)
             y = y / (np.sqrt(np.mean(y[np.abs(y) > .02] ** 2)) + 1e-9) * .16
-            if q["off"]:                                    # behind a door
+            if q["off"] == "tel":                           # from a phone
+                y = np.tanh(band(y, 380, 3200) * 3) * .42
+            elif q["off"]:                                  # behind a door
                 y = band(y, 150, 900) * 1.7
                 y = y + np.r_[np.zeros(1900), y[:-1900]] * .3
             add(voice, y, a + q["at"], q["loud"])

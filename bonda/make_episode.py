@@ -48,7 +48,7 @@ def record(ep):
         s["said"], at = [], s.get("lead", .12)
         for who, tx, *o in s.get("say", []):
             o = o[0] if o else {}
-            off, who = who.startswith("off:"), who.replace("off:", "")
+            off, who = who[:3] if who.startswith(("off:", "tel:")) else False, who.split(":")[-1]
             key = hashlib.md5(repr((tx, who, o.get("speed", 1.), V.CAST[who])).encode() + (HERE / "voice.py").read_bytes()).hexdigest()[:12]
             f = HERE / "work" / f"voice_{key}.npz"
             if not f.exists():

@@ -14,6 +14,7 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 1. **బిర్యానీ మాయం!** Nanna's biryani is gone. Bujji and Bonda both ate it, then Amma says it was three days old. The rest was in Nanna's lunch box.
 2. **అమ్మ ఏం లేదంది!** Amma says "ఏం లేదు" and the men panic. On Bonda's advice Nanna confesses that his phone cost twenty thousand, not two, and Bujji that he got 9 in maths, not 90. She only meant there was nothing to cook, because Bonda had eaten the fish. Dinner for all three: ఏం లేదు.
 3. **మేము చుట్టాలం!** The ladoos are only for guests, so Nanna, Bujji and Bonda come to their own house as guests. Nanna says "వద్దండీ!" out of habit and loses them, Bujji calls him అంకుల్ and gets five hundred, Amma "keeps it safe". Bonda ate the ladoos as a guest too, so Amma brings his suitcase: "ఎప్పుడు వెళ్తున్నారు?" మ్యావ్!
+4. **దారిలో ఉన్నా!** Nanna tells his friend on the phone "దారిలో ఉన్నా" from his own hall, in his lungi. Bujji plays the horn, Bonda has to be the cow ("అంబా!"), and Amma's voice becomes "రేడియో". Then Amma tells him that the friend is still in bed too. Nanna's idlis are also "దారిలో": on the way from Bonda's mouth to his stomach. Nanna is now "ఆకలిలో". First time we hear the friend (`tel:uncle`); he has no name yet.
 
 # Next ideas
 
@@ -30,3 +31,5 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 - Nanna hides his new shirt's price tag. Bonda reads it out.
 - Bujji is told "five minutes" by everybody. He starts a stopwatch.
 - Bujji asks Amma for the five hundred she is keeping safe. She shows him the bill for raising him.
+- Amma remembers "రేడియో": today she answers Nanna only like a radio: weather news, invented advertisements, "అంతరాయానికి చింతిస్తున్నాం".
+- The friend really comes home, and everybody has to pretend that Nanna is still "on the way".

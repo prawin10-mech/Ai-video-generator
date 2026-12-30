@@ -187,7 +187,7 @@ def hall():
 def thing(name):
     st, bk = hexc("#C4C8CC"), hexc("#16181C")
     if name == "phone":
-        return join([box([.075, .150, .010], bk, GLASSY, .3), box([.066, .135, .012], np.array([.55, .85, 1.25]) * .9, GLOW).moved(t=[0, 0, .001])])
+        return join([box([.075, .150, .010], bk, GLASSY, .3), box([.066, .135, .014], np.array([.55, .85, 1.25]) * .9, GLOW)])
     if name == "tiffin":
         return join([lathe([[.001, 0], [.065, 0], [.07, .01], [.07, .065], [.066, .070], [.07, .075], [.07, .135], [.06, .145], [.001, .15]], st, METAL, 30).moved(t=[0, -.17, 0]), tube([[-.074, -.09, 0], [-.074, .02, 0], [0, .045, 0], [.074, .02, 0], [.074, -.09, 0]], np.full(5, .006), st * .8, METAL, 8)])
     if name == "chappal":
