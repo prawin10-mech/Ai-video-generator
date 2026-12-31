@@ -18,11 +18,11 @@
 
 ## Truth of the mystery (keep it consistent, reveal it slowly)
 - Eli saw a light through the trees after the crash and went for help. The light was Tomas's lamp. Tomas, who has lived alone at an old weather station for a long time, met him and took him there.
-- The voice is Tomas. He read Mara's name on the flight papers Eli carried. He wants fires out because smoke brings **someone else**: two men who are searching for a case that was in the plane's cargo. Mara does not know about the case; since Day 4 she knows only that the men want something from the plane that was not mail.
+- The voice is Tomas. He read Mara's name on the flight papers Eli carried. He wants fires out because smoke brings **someone else**: two men who are searching for a case that was in the plane's cargo. Eli loaded it himself and wrote Mara's name on the tag; he explains why on Day 8. Since Day 5 Mara has the case, locked. She did not pack it and does not know what is inside.
 - The figure on Day 1 is Tomas, checking whether she is alone.
 - The light on the hill at the end of Day 3 is the weather station. Tomas put it out because the two men were about. Eli tied the scarf for her while Tomas walked him there, and they waded the stream to hide their trail.
 - Mara never wades the stream; later she finds a safe way over.
-- The two men came on a snow machine. One wears a rust coat, the other a dark blue one, both with head lamps. They have not seen her, but they know somebody is alive.
+- The two men came on a snow machine. One wears a rust coat, the other a dark blue one, both with head lamps. They have not seen her. Since Day 5 they believe the pilot, a woman, has the case, and they are looking for her.
 - The second set of prints on Day 2 is also Tomas, who found Eli in the trees and walked him to the station.
 - He sounds like a threat and turns out to be the one keeping her alive. Eli is hurt but living.
 
@@ -31,10 +31,10 @@
 - **Day 2, The Choice:** she shouts; the figure turns and walks away without a word. She keeps the fire, makes a bed of spruce branches, counts "two", wakes at 04:10 to a dead fire and blows one coal back to life. In the morning a second set of boot prints runs beside Eli's: he left *with* somebody. An engine is coming towards her smoke, and the radio says "Mara, hide."
 - **Day 3, Eli's Scarf:** two men with head lamps go through her camp ("Fire's still warm." "So somebody's alive." He didn't sound happy about it). They never call her name, so she stays hidden. She follows the two sets of prints for five hours until they walk into a stream, boils water in a blue enamel cup over a tiny fire and counts "three". Eli's yellow scarf is tied between two thin trees on the near bank, pulled tight like an arrow. It points across the stream at a light on the hill, and somebody turns the light off.
 - **Day 4, White:** the lamp on the hill stays dark and a blizzard hides everything before she can cross. She digs a room in a snowdrift with Eli's coffee cup, pokes a fist-sized air hole, shares the last chocolate (so there is no food left) and counts "four"; at 03:20 the hole has snowed shut and she pushes a stick through to one star. In the morning all tracks are gone, and the radio says "They are looking for the plane. Not for you." She says she carries mail. "Not this time." She is still on the near bank, by the scarf, looking back towards the wreck.
+- **Day 5, The Case:** she walks back to the wreck in fresh boot prints, stepping only where the men stepped, and remembers eleven mail bags: she loaded ten, and Eli sent her for coffee and did the last one himself. Every bag is cut open. She stuffs dry catalog pages inside her coat for warmth, puts Junie's drawing closest to her and counts "five", halfway. The men come back and she hides under the wing: "It's not in the bags." "Then the pilot has it. Find her." When they have gone she finds what they missed, a small green metal case half buried under the wing. It is locked, she has never seen it, and the tag says PACKED BY MARA. She ends the day at the wreck at dusk with the case in her hands.
 
 ## The ten days
-- **Day 5, The Case:** opens on "what was on my plane?": she goes back to look. No old prints anywhere after the storm, so any she sees are fresh. At the wreck, someone has been inside. The cargo is gone through. She finds what they missed.
-- **Day 6, Wolves:** make yourself big, never run. A shot in the dark drives them off. Who fired?
+- **Day 6, Wolves:** opens on the tag: it is her name but not her handwriting, and she thinks she knows whose it is (do not say it outright yet). She has to leave the wreck with the case, because the men are now hunting her. Make yourself big, never run. A shot in the dark drives them off. Who fired?
 - **Day 7, Tomas:** the figure speaks face to face, hood down in the dark. "Your friend is alive."
 - **Day 8, The Station:** Eli, feverish, tells her what was in the case and that he knew. Can she forgive him?
 - **Day 9, The Signal:** one battery, one call. Use it to call for rescue or to talk to Junie for one minute?

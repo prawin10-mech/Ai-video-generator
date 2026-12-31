@@ -953,3 +953,89 @@ def chocolate(rows=3):
     for i in range(9):                                       # torn foil
         out.append(ball([-.029 + i * .0072, .004 + rng.uniform(-.004, .004), -.006], [.006, .007, .002], hexc("#A4A9B2"), SNOWM, 7, .9, i))
     return pin(join(out), "y")
+
+
+STROKES = dict(M=[[(0, 0), (.1, 1), (.5, .35), (.9, 1), (1, 0)]], A=[[(0, 0), (.5, 1), (1, 0)], [(.2, .38), (.8, .38)]], R=[[(0, 0), (0, 1), (.8, .95), (.85, .6), (0, .5), (1, 0)]], P=[[(0, 0), (0, 1), (.85, .9), (.85, .55), (0, .45)]],
+               C=[[(1, .85), (.5, 1), (0, .5), (.5, 0), (1, .15)]], K=[[(0, 0), (0, 1)], [(.9, 1), (0, .45), (1, 0)]], E=[[(1, 1), (0, 1), (0, 0), (1, 0)], [(0, .5), (.8, .5)]], D=[[(0, 0), (0, 1), (.7, .85), (1, .5), (.7, .15), (0, 0)]],
+               B=[[(0, 0), (0, 1), (.8, .9), (.75, .58), (0, .52), (.95, .4), (.9, .08), (0, 0)]], Y=[[(0, 1), (.5, .5), (1, 1)], [(.5, .5), (.5, 0)]])
+
+
+@lru_cache(4)
+def case(word="MARA", tag=True):
+    """A small dented metal case, standing upright, facing -z, with a paper tag. The tag says who packed it."""
+    k, dark = hexc("#5E7068"), hexc("#23282A")
+    out = [box([.34, .23, .10], k, SMOOTH, .22), box([.346, .010, .106], dark, SMOOTH, .3).moved(t=[0, .045, 0])]
+    for s in (-1, 1):
+        out.append(box([.034, .050, .012], hexc("#A9ABA6"), METAL, .25).moved(t=[s * .118, .045, -.054]))
+        for y in (-.105, .105):                              # worn corners
+            out.append(ball([s * .155, y * .97, -.036], [.014, .013, .014], hexc("#8C8F8A"), SMOOTH, 10))
+    a = np.linspace(0, np.pi, 14)
+    out.append(tube(np.stack([.062 * np.cos(a), .112 + .036 * np.sin(a) ** .6, 0 * a], 1), np.full(14, .0085), dark, SMOOTH, 10))
+    rng = np.random.default_rng(6)
+    for _ in range(9):                                       # scratches
+        p, d = rng.uniform([-.14, -.10], [.14, .02]), rng.normal(0, .03, 2) * [1, .5]
+        out.append(_line([p, p + d * .5 + rng.normal(0, .002, 2), p + d], .0014, k * 1.7, .0508))
+    if tag:
+        x, y = np.meshgrid(np.linspace(-.092, .092, 9), np.linspace(-.047, .047, 7), indexing="ij")
+        out.append(grid(np.stack([x, y - .040, -.0530 - .003 * np.sin(x * 30) ** 2], -1), np.tile([0., 0, -1], x.shape + (1,)), hexc("#E8DFC6") * .80, LEATHER))
+        out.append(tube([[-.082, .002, -.058], [-.060, .040, -.066], [-.035, .108, -.050], [-.03, .13, -.012]], np.full(4, .0016), hexc("#B99B66"), CLOTH, 6))
+
+        def write(tx, x0, y0, w, h, gap, th, col, wob):
+            for i, ch in enumerate(tx):
+                for st in STROKES.get(ch, []):
+                    p = np.array(st, float) * [w, h] + [x0 + i * gap, y0]
+                    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+                    t = np.linspace(0, s[-1], 18)
+                    q = np.stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])], 1)
+                    out.append(_line(q + rng.normal(0, wob, 2) + np.cumsum(rng.normal(0, wob * .3, q.shape), 0) * .5, th, col, .0572))
+        write("PACKED BY", -.082, -.013, .0062, .0095, .0092, .0014, hexc("#4A4640"), .0001)
+        write(word, -.074, -.074, .028, .044, .040, .0048, hexc("#1B2A5C"), .0007)
+        out.append(_line([(-.082, -.080), (.082, -.080)], .0010, hexc("#4A4640"), .0570))
+    return pin(join(out), "y")
+
+
+def mail(W, spots, n=90, seed=4):
+    """Cut mail sacks and the letters that fell out. spots: (side, z, size) for each sack."""
+    rng = np.random.default_rng(seed)
+    out, canvas = [], hexc("#8A7A58")
+    tones = [hexc(c) for c in ("#E9E2D0", "#D9C7A0", "#C9D6DE", "#E7B9B0", "#F0EBDD", "#B98F5C", "#F1D684")]
+    for i, (x, z, s) in enumerate(spots):
+        c, a = W.at(x, z), rng.uniform(-40, 40)
+        t = np.linspace(0, 1, 14)
+        p = np.stack([.05 * np.sin(t * 5 + i), .17 * s * (1 - .45 * t), (t - .5) * .95 * s], 1)
+        r = s * np.interp(t, [0, .06, .3, .7, .92, 1], [.02, .16, .24, .21, .15, .19])
+        sack = tube(p, r, canvas * rng.uniform(.75, 1.1), CLOTH, 40, .10, i, uv=(60, 110))
+        sack.V[..., 1] = np.maximum(sack.V[..., 1] * .82, -.02)
+        inner = ball([p[-1, 0], p[-1, 1] * .8, p[-1, 2] - .03], [.155 * s, .13 * s, .04], DARK * .4, LEATHER, 12)
+        out += [m.moved(rot(a), c) for m in (sack, inner)]
+        d = rot(a) @ [0, 0, 1.]
+        for _ in range(n // len(spots)):
+            q = c + d * (.45 * s + abs(rng.normal(0, .55))) + np.array([rng.normal(0, .38), 0, rng.normal(0, .30)])
+            q[1] = float(W.y(q[0], q[2])) + rng.uniform(.008, .045)
+            wd = rng.uniform(.15, .24)
+            col = tones[rng.integers(len(tones))] * rng.uniform(.75, 1.)
+            letter = [box([wd, .005, wd * .66], col, LEATHER, .2)]
+            letter.append(box([.024, .002, .028], hexc(["#A32A1E", "#2C5FA8", "#3E8A45"][rng.integers(3)]), LEATHER).moved(t=[wd * .5 - .022, .0032, wd * .33 - .024]))
+            for k in range(3):
+                letter.append(box([wd * .34, .001, .0035], hexc("#3A3A44"), LEATHER).moved(t=[-.01, .0032, .012 - k * .014]))
+            out.append(join(letter).moved(rot(rng.uniform(0, 360), rng.normal(0, 13), rng.normal(0, 13)), q))
+    return join(out)
+
+
+@lru_cache(8)
+def crumple(seed=0):
+    """A crumpled catalog page, about as big as a fist."""
+    rng = np.random.default_rng(seed)
+    t, a = np.meshgrid(np.linspace(0, np.pi, 26), np.linspace(0, 2 * np.pi, 51), indexing="ij")
+    d = np.stack([np.sin(t) * np.cos(a), np.cos(t), np.sin(t) * np.sin(a)], -1)
+    f = np.full(t.shape, 1.)
+    for _ in range(26):                                      # flat faces and sharp folds
+        f = np.minimum(f, rng.uniform(.62, .95) / np.maximum(d @ unit(rng.normal(size=3)), .12))
+    V = d * (f * .062)[..., None]
+    g = grid(V, d, hexc("#E6DFCF"), LEATHER)
+    n = unit(np.cross(g.V[:, 1] - g.V[:, 0], g.V[:, 2] - g.V[:, 0]))
+    c = g.V.mean(1)
+    n *= np.sign((n * c).sum(1, keepdims=True) + 1e-9)
+    ink = noise(c[:, 0] * 90 + seed * 7 + 40, c[:, 1] * 260 + c[:, 2] * 90 + 40)
+    k = np.where((ink > .74)[:, None], hexc("#6F9A6A"), np.where((ink < .24)[:, None], hexc("#55565E"), hexc("#E6DFCF")))
+    return Mesh(g.V, np.repeat(n[:, None], 3, 1), k * .85, LEATHER, g.U)

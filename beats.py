@@ -240,6 +240,18 @@ def held_item(name, t, ph=0.):
     if name == "chocolate":
         q = np.array([.015, -.085 + s, .33])
         return [G.chocolate().moved(G.rot(6, -14, 5), q), G.hand(1, q + [.080, -.085, .012], [-.55, .62, .35], up=(.8, .5, -.5), curl=.66, thumb=.55)]
+    if name == "case":
+        q, r = np.array([.0, -.055 + s, .43]), 1 - ease(t, 3.4, 4.9)         # she turns it round, and there is the tag
+        w = .095 * np.sin(np.pi * r)
+        return [G.case().moved(G.rot(-4 + 180 * r, -7, 2), q + [0, 0, .10 * np.sin(np.pi * r)]), G.hand(-1, q + [-.200 + w, -.085, -.030], [.42, .55, .55], up=(-.80, .35, -.45), curl=.50, thumb=.5), G.hand(1, q + [.200 - w, -.085, -.030], [-.42, .55, .55], up=(.80, .35, -.45), curl=.50, thumb=.5)]
+    if name == "paper":                                      # stuff crumpled pages inside the coat, one after another
+        n, u = int(t / 2.3), (t / 2.3) % 1
+        go, up = ease(u, .38, .72), ease(u, .0, .28) * (1 - ease(u, .82, 1.))
+        q = np.array([.115 - .105 * go, -.30 + .17 * up - .13 * go, .42 - .05 * go]) + [0, 0, 0]
+        chest = lambda a, b: G.tube(np.linspace(a, b, 8), np.full(8, .105) * [.6, .92, 1, 1, 1, 1, 1, 1], G.WOOL * .8, G.CLOTH, 40, .03, 2, uv=(70, 105))
+        flap = [chest([-.055, -.268, .335], [-.45, -.30, .24]), chest([.095, -.280, .335], [.50, -.31, .24]), G.ball([.020, -.30, .31], [.09, .09, .05], G.DARK * .4, G.CLOTH, 14)]
+        return flap + [G.crumple(n % 5).moved(G.rot(n * 70, n * 40), q, .80)] + [G.hand(1, q + [.075, -.055, -.055], [-.62, .45, .55], up=(.6, .65, -.4), curl=.55, thumb=.6),
+                G.hand(-1, [-.135, -.265 + .01 * np.sin(t * 2), .40], [.80, .15, .35], up=(-.2, .9, -.35), curl=.80, thumb=.8)]
     if name == "wood":
         return [G.bundle().moved(G.rot(4, 0, 3), [0, -.215 + s, .40]), G.hand(-1, [-.20, -.27 + s, .36], [.75, .10, .75], up=(-.2, -.9, .3), curl=.55), G.hand(1, [.20, -.27 + s, .36], [-.75, .10, .75], up=(.2, -.9, .3), curl=.55)]
     if name == "boughs":
@@ -279,8 +291,8 @@ def lamp(world, parts, q, eye, k, r=.03, col=(1., .62, .26)):
         parts.append(np.r_[q, q, r * m, c * 2.2 * k, a * k, 0][None])
 
 
-def hide(W, t, L, pos=(0., 51.), height=(.95, .70), yaw=(180, 180), pitch=(0, 0), men=((-1.7, 39.4), (1.6, 40.6)), turn=None, fov=(58, 58), **o):
-    """Crouch behind cut branches and watch two men with head lamps. turn: second when one looks your way."""
+def hide(W, t, L, pos=(0., 51.), height=(.95, .70), yaw=(180, 180), pitch=(0, 0), men=((-1.7, 39.4), (1.6, 40.6)), turn=None, fov=(58, 58), cover=True, at=None, **o):
+    """Crouch behind cut branches (cover=False: no branches) and watch two men with head lamps. at=(x, z): what they look at, else the camp. turn: second when one looks your way."""
     s, k = sway(t, 1.3, 3), ease(t, 0, L * .35)
     mix = lambda a, q=ease(t, 0, L): a[0] + (a[1] - a[0]) * q
     p = W.at(pos[0], pos[1], height[0] + (height[1] - height[0]) * k + s[3])
@@ -290,7 +302,8 @@ def hide(W, t, L, pos=(0., 51.), height=(.95, .70), yaw=(180, 180), pitch=(0, 0)
         q = np.array([G.CAMP[0] + x + (-.35 if i else .45) * ease(t, .5, L * .7), 0, z])
         q[1] = float(W.y(q[0], q[2])) - .06 + .02 * abs(np.sin(t * 3 + i)) * bump(t, .5, L * .7)
         away = np.degrees(np.arctan2(*(p - q)[[0, 2]]))
-        face = np.degrees(np.arctan2(*(G.CAMP - q)[[0, 2]])) + 14 * np.sin(t * .8 + i * 2)
+        mid = G.CAMP if at is None else np.array([at[0], 0, at[1]])
+        face = np.degrees(np.arctan2(*(mid - q)[[0, 2]])) + 14 * np.sin(t * .8 + i * 2)
         if turn and i == 0:
             d = (away - face + 180) % 360 - 180
             face += d * ease(t, turn, turn + 1.1)
@@ -302,6 +315,8 @@ def hide(W, t, L, pos=(0., 51.), height=(.95, .70), yaw=(180, 180), pitch=(0, 0)
     b = .008 * np.sin(t * 1.7)
     held = [G.boughs(80, .95, .20, .20, 5).moved(G.rot(0, -20, 0), [0, -.40 + b, .55]),
             G.hand(1, [.17, -.245 + b, .44], [-.55, .35, .75], up=(.3, .9, -.3), curl=.6), G.hand(-1, [-.19, -.265 + b, .42], [.55, .30, .75], up=(-.3, .9, -.3), curl=.65)]
+    if not cover:
+        held = held[1:2]
     return cam, held, world, parts, {}, dict(red=.10 * ease(t, L * .5, L))
 
 
@@ -541,10 +556,19 @@ BEATS = dict(stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire
 
 def frame(W, scene, t, film_t):
     """Run one beat and add light, weather and the moving air around it."""
-    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look", "vo", "said", "late_title", "mood", "scarf", "water")}
+    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look", "vo", "said", "late_title", "mood", "scarf", "water", "found")}
     cam, held, world, parts, look, post = BEATS[scene["beat"]](W, t, scene["len"], **o)
     if scene.get("scarf"):                                    # ((x, z, up), (x, z, up)): Eli's scarf tied between two points, in any beat
         world = world + [G.scarf(*[W.at(a - float(G.path_x(b)), b, c) for a, b, c in scene["scarf"]], t=film_t)]
+    if scene.get("found"):                                    # (side, z, yaw): the case, half buried in snow, in any beat
+        x, z, a = scene["found"]
+        c, R = W.at(x, z), G.rot(a)
+        v, u = np.meshgrid(np.linspace(-.75, .75, 110), np.linspace(-.75, .75, 110), indexing="ij")          # a low heap, scooped out by the wind where the case is
+        e = np.hypot(u * .85, v) / .75
+        h = (.17 + .16 * (G.noise(u * 5 + 3, v * 5 + 8) - .5)) * np.clip(1 - e, 0, 1) ** .8 * 1.5 - .07 * np.exp(-((u - .02) / .17) ** 2 - ((v + .17) / .13) ** 2) - .04
+        X, Z = c[0] + R[0, 0] * u + R[0, 2] * v, c[2] + R[2, 0] * u + R[2, 2] * v
+        snow = [G._rough(np.stack([X, W.y(X, Z) + h, Z], -1), (.80, .84, .92), 3)]
+        world = world + snow + [G.case(tag=False).moved(R @ G.rot(0, 24, 17), c + [0, .11, 0])]
     li = scene.get("light", "day")
     if isinstance(li, str):
         base, dark = LIGHTS[li](), 1. if li == "night" else .3 if li == "dusk" else 0.

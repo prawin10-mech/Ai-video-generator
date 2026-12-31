@@ -42,6 +42,8 @@ Every scene: `beat`, `len`, `vo`, `light` ("day", "dusk", "night", "storm", or a
 | `dig` | `pos`, `depth=(from, to)`. Kneel at a snowdrift and dig into it with the blue cup |
 | `den` | `pos`, `eye=(up, forward)`, `pitch`, `item`, `poke` second when a stick breaks the air hole through the roof, `shut=True` hole snowed over, `star=True`, `wake=True`. Inside a room in the snow. Set the light with `look` as on Day 4. Never a fire inside, and the hole stays open |
 
+Also: `item="paper"` stuffs crumpled pages into her coat, `item="case"` holds the case and turns it round to the tag at 3.4 to 4.9 s, `found=(side, z, yaw)` in any scene puts the case half buried in the snow. `hide` can take `cover=False` (no branches) and `at=(x, z)` (what the men look at). `G.mail(W, spots)` in `extra` is cut mail sacks and letters.
+
 Also: `item="chocolate"`, `item="mug"`, `glim=(side, z, up, off)` in `stand` is a far lamp that goes out, `scarf=((x, z, up), (x, z, up))` in any scene ties Eli's scarf between two points, `water=.5` adds the sound of the stream. A third voice style in `CAST`, "away", is a stranger some way off (`man`, `man2`).
 
 Snow blowing over the ground, mist, snow falling off branches, powder from steps, breath, ash, smoke and swaying trees are added by themselves. `look=dict(wind=2.0)` makes the trees move more.
