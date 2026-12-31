@@ -231,6 +231,12 @@ def thing(name):
     if name == "note":                                       # an invented bank note
         g, dk = hexc("#A9C48A"), hexc("#4E7A46")
         return join([box([.20, .100, .003], dk, SMOOTH), box([.186, .086, .004], g, SMOOTH), box([.150, .008, .005], dk, SMOOTH).moved(t=[0, .030, 0]), box([.150, .008, .005], dk, SMOOTH).moved(t=[0, -.030, 0]), ball([0, 0, -.002], [.020, .020, .003], dk, SMOOTH, 14)]).moved(rot(0, 0, 8), [0, .055, -.01])
+    if name in ("clock", "clock_before"):                   # wall clock at twelve, or five minutes before, hung over the painted one
+        e = 30 if name == "clock_before" else 0              # how far the long hand still has to go, in degrees
+        m = [ball([0, 0, 0], [.17, .17, .022], hexc("#C2352B"), SMOOTH, 24), ball([0, 0, -.009], [.142, .142, .020], hexc("#FBF7EE"), SMOOTH, 24)]
+        m += [ball([np.sin(a) * .115, np.cos(a) * .115, -.026], [.010 if i % 3 else .015] * 2 + [.005], bk, SMOOTH, 8) for i, a in enumerate(np.linspace(0, 2 * np.pi, 13)[:-1])]
+        m += [tube([[0, -.015, -.032], [0, .068, -.032]], [.009, .007], bk, SMOOTH, 8).moved(rot(0, 0, e / 12)), tube([[0, -.02, -.038], [0, .102, -.038]], [.006, .004], hexc("#D92B20"), SMOOTH, 8).moved(rot(0, 0, e)), ball([0, 0, -.038], [.012, .012, .006], bk, SMOOTH, 10)]
+        return join(m)
     raise SystemExit(f"unknown thing {name!r}")
 
 
