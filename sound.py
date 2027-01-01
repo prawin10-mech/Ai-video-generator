@@ -131,6 +131,15 @@ def inhale(rng, sec=.42, hard=1.):
     return y / np.abs(y).max() * np.sin(np.pi * x ** 1.5) ** 1.3 * hard * (1 + .12 * np.sin(2 * np.pi * 7 * x * sec))
 
 
+def shot(k, sec=3.2):
+    """One rifle shot far off, and its echo from the hills."""
+    t, out = ax(sec), np.zeros(int(sec * RATE))
+    for at, a, hi, d in ((0, 1., 5000, 38), (.018, .8, 900, 14), (.42, .30, 1100, 9), (.95, .17, 700, 6), (1.6, .09, 500, 4)):
+        q = np.clip(t - at, 0, 9)
+        out += unit(band(k.noise(sec), 70, hi)) * np.exp(-q * d) * np.minimum(q / .002, 1) * a
+    return out
+
+
 def static(k, sec=1.6):
     t = ax(sec)
     return band(k.noise(sec), 700, 3200) * (.35 + .65 * (k.drift(.06, 0, 1, len(t)) > .45)) * np.clip(t / .03, 0, 1) * np.clip((sec - t) / .05, 0, 1)
@@ -192,7 +201,7 @@ def bubbles(k, sec=9.):
     return y * np.clip(ax(sec) / .5, 0, 1) * np.clip((sec - ax(sec)) / .5, 0, 1)
 
 
-NAMES = dict(motor=(motor, .26, "far"), leaves=(leaves, .26, "far"), bubbles=(bubbles, .055, "dry"), engine=(engine, .30, "far"), howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .46, "dry"), breath=(breath, .10, "dry"), static=(static, .085, "dry"),
+NAMES = dict(shot=(shot, .80, "far"), motor=(motor, .26, "far"), leaves=(leaves, .26, "far"), bubbles=(bubbles, .055, "dry"), engine=(engine, .30, "far"), howl=(howl, .22, "far"), growl=(growl, .42, "dry"), twig=(twig, .55, "dry"), heart=(heart, .46, "dry"), breath=(breath, .10, "dry"), static=(static, .085, "dry"),
              owl=(owl, .16, "far"), boom=(boom, .85, "dry"), riser=(riser, .28, "dry"), splash=(splash, .40, "dry"), strike=(strike, .34, "dry"), ignite=(ignite, .30, "dry"))
 
 

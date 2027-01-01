@@ -46,6 +46,8 @@ Also: `item="paper"` stuffs crumpled pages into her coat, `item="case"` holds th
 
 Also: `item="chocolate"`, `item="mug"`, `glim=(side, z, up, off)` in `stand` is a far lamp that goes out, `scarf=((x, z, up), (x, z, up))` in any scene ties Eli's scarf between two points, `water=.5` adds the sound of the stream. A third voice style in `CAST`, "away", is a stranger some way off (`man`, `man2`).
 
+Also: `item="tag"` is the case with the tag already facing her, `item="arms"` is both arms raised to look big. `watch` can take `back=True` (look the other way down the trail), `there=True` (they stand there from the start), `item_in`, `leave` (the second wolves bolt or the figure walks off) and `lamp_on` (the second the figure's lantern lights). Sound: shot (one far rifle shot with echo).
+
 Snow blowing over the ground, mist, snow falling off branches, powder from steps, breath, ash, smoke and swaying trees are added by themselves. `look=dict(wind=2.0)` makes the trees move more.
 
 Sounds: motor (close, then switched off), leaves (motor driving away), bubbles, engine, howl, growl, twig, heart, breath, static, owl, boom, riser, splash, strike, ignite. Steps, fire, wind, rain and heartbeat are added by themselves.

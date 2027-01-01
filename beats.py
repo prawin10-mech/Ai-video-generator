@@ -240,8 +240,14 @@ def held_item(name, t, ph=0.):
     if name == "chocolate":
         q = np.array([.015, -.085 + s, .33])
         return [G.chocolate().moved(G.rot(6, -14, 5), q), G.hand(1, q + [.080, -.085, .012], [-.55, .62, .35], up=(.8, .5, -.5), curl=.66, thumb=.55)]
-    if name == "case":
-        q, r = np.array([.0, -.055 + s, .43]), 1 - ease(t, 3.4, 4.9)         # she turns it round, and there is the tag
+    if name == "arms":                                       # both arms up, to look big
+        out = []
+        for sd in (-1, 1):
+            w = .006 * np.sin(t * 2.3 + sd) + .0015 * np.sin(t * 23 + sd)
+            out.append(G.hand(sd, [sd * (.172 + w), .030 + w + s, .50], [sd * .22, 1, .10], up=(0, .1, -1), curl=.12, thumb=.1, elbow=[sd * .285, -.42, .40]))
+        return out
+    if name in ("case", "tag"):
+        q, r = np.array([.0, -.055 + s, .43]), 1 - ease(t, 3.4, 4.9) if name == "case" else 0.         # she turns it round, and there is the tag ("tag": it faces her from the start)
         w = .095 * np.sin(np.pi * r)
         return [G.case().moved(G.rot(-4 + 180 * r, -7, 2), q + [0, 0, .10 * np.sin(np.pi * r)]), G.hand(-1, q + [-.200 + w, -.085, -.030], [.42, .55, .55], up=(-.80, .35, -.45), curl=.50, thumb=.5), G.hand(1, q + [.200 - w, -.085, -.030], [-.42, .55, .55], up=(.80, .35, -.45), curl=.50, thumb=.5)]
     if name == "paper":                                      # stuff crumpled pages inside the coat, one after another
@@ -489,37 +495,51 @@ def campfire(W, t, L, item=None, warm=True, size=1., dist=1.55, yaw=0., lift=(0.
     return cam, held, [], [embers(t, int(80 * min(size, 1)), size)], firelight(t, size), {}
 
 
-def watch(W, t, L, who="eyes", n=3, near=(9., 6.), pos=None, yaw=(0, 0), fire=True, item=None, height=1.15, **o):
-    """Something is out there. who: 'eyes' appear in the dark, 'wolf' walks in."""
+def watch(W, t, L, who="eyes", n=3, near=(9., 6.), pos=None, yaw=(0, 0), fire=True, item=None, item_in=None, height=1.15, leave=None, back=False, lamp_on=None, **o):
+    """Something is out there. who: 'eyes' appear in the dark, 'wolf' walks in, 'figure'. leave: the second they turn and go. back=True: look down the trail the other way. lamp_on: the second the figure's lantern lights up."""
     s = sway(t, 1.5, 3)
     p = (CAMP + np.array([0, height, -1.75])) if pos is None else W.at(pos[0], pos[1], height)
     k = ease(t, 0, L)
-    base = 180 if fire and pos is None else 0      # turn away from the fire, towards the dark
+    base = 180 if fire and pos is None or back else 0      # turn away from the fire, towards the dark
+    parts, glow = [], {}
     cam = dict(pos=p + [0, s[3], 0], ypr=(base + yaw[0] + (yaw[1] - yaw[0]) * k + s[0] * 1.4, 0 + s[1], s[2]), fov=70)
     out = []
     d = np.array([np.sin(np.radians(base)), 0, np.cos(np.radians(base))])
     r = np.array([d[2], 0, -d[0]])
     for i in range(n):
-        t0 = .5 + i * min(.85, (L - 1.5) / max(n, 1))
+        t0 = .5 + i * min(.85, (L - 1.5) / max(n, 1)) if not o.get("there") else -2.      # there=True: they stand there from the start
         if t < t0:
             continue
         spread = [.25, -1.15, 1.35, -.5, 1.0, -1.6, .6][i % 7] if who != "figure" else o.get("side", .1)
         a = near[0] + (near[1] - near[0]) * ease(t, t0, L) + [0, 1.1, .6, 2, 1.6, 3, 2.6][i % 7]
         q = W.at(spread * (d[2] or 1), (p + d * a)[2], 0 if who == "wolf" else -.12)
-        gone = max(t - o["leave"], 0) if o.get("leave") and who == "figure" else 0      # turns round and walks off
+        gone = max(t - leave, 0) if leave and who == "figure" else 0      # turns round and walks off
         if gone:
             q = W.at(spread * (d[2] or 1), (p + d * (a + 1.25 * max(gone - .5, 0)))[2], -.12) + [.03 * np.sin(gone * 5.6), .035 * abs(np.sin(gone * 5.6)), 0]
         face = np.degrees(np.arctan2(*(p - q)[[0, 2]])) + 180 * ease(gone, 0, 1.)
-        R = G.rot(face + (0 if who == "eyes" else (34 if i % 2 else -34)))
+        turn, flee = (24 if i % 2 else -24) if who != "eyes" else 0, 0.
+        if who == "wolf" and leave:                          # whip round and run for the trees
+            flee = max(t - leave - .06 * i, 0)
+            m = max(flee - .25, 0)
+            turn += (150 if i % 2 else -150) * ease(flee, 0, .45)
+            b = W.at(spread * (d[2] or 1) + (-1 if i % 2 else 1) * d[2] * .8 * m, (p + d * (a + 6.5 * m))[2])
+            q = b + [0, .16 * abs(np.sin(flee * 9 + i)) * (m > 0), 0]
+        R = G.rot(face + turn)
         blink = 0 if bump(t, t0 + 1.1 + i * .4, t0 + 1.28 + i * .4) > .3 else 1
-        out.append(G.eyes(1.7 * blink * round(ease(t, t0, t0 + .25), 1) + .002, size=.016 if who == "wolf" else .024).moved(R, q))
+        out.append(G.eyes(1.7 * blink * round(ease(t, t0, t0 + .25), 1) + .002, gap=.066 if who == "wolf" else .056, size=.019 if who == "wolf" else .024).moved(R, q + (R @ [0, .015, .025] if who == "wolf" else 0)))
         if who == "wolf":
-            out.append(G.wolf(int(t * 2.4 + i) % 3).moved(R, q))
+            out.append(G.wolf(int(t * (11 if flee else 2.4) + i) % 3).moved(R, q))
         if who == "figure":
             out[-1] = G.figure().moved(R @ G.rot(0, 0, 2.2 * np.sin(gone * 5.6)), q + [0, .12, 0])
-    look = firelight(t, .8) if fire else {}
-    held = held_item(item, t) if item else []
-    return cam, held, out, [embers(t, 40)] if fire else [], look, dict(red=.16 * ease(t, L * .5, L))
+            if lamp_on is not None:                          # a lantern in his hand lights the snow and his coat
+                on = ease(t, lamp_on, lamp_on + .5) * (1 + .05 * np.sin(t * 13) + .04 * np.sin(t * 21))
+                c = q + G.rot(face) @ [-.34, .72, .22]
+                lamp(out, parts, c, p, on, .045)
+                glow = dict(lpos=c, lfix=c, lcol=np.array([1., .55, .22]) * .55 * on, lrad=9.)
+    look = firelight(t, .8) if fire else glow
+    up = 1. if item_in is None else ease(t, item_in, item_in + .9)
+    held = [m.moved(t=[0, -.50 * (1 - up), 0]) for m in held_item(item, t)] if item else []
+    return cam, held, out, parts + ([embers(t, 40)] if fire else []), look, dict(red=.16 * ease(t, L * .5, L))
 
 
 def sky(W, t, L, z=40., pitch=(6, 38), yaw=(0, 0), fire=False, **o):
