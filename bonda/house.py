@@ -198,6 +198,8 @@ def thing(name):
         return join(m + [tube(np.stack([.035 + np.cos(t) * .032, .080 + np.sin(t) * .024, 0 * t - .003], 1), np.full(26, .003), hexc("#D92B20"), SMOOTH, 6)]).moved(t=[0, .10, 0])
     if name == "remote":
         return join([box([.045, .16, .018], bk, SMOOTH, .4)] + [ball([x, y, -.010], [.006, .006, .003], hexc("#E8674A") if y > .05 else st, SMOOTH, 6) for x in (-.012, .012) for y in (-.05, -.03, -.01, .01, .055)])
+    if name == "remote_flat":                                # lying on the sofa or the table, buttons up
+        return thing("remote").moved(rot(0, -52, 0) @ rot(0, 0, -35), [0, .075, 0], 1.5)
     if name == "spoon":
         return join([tube([[0, -.05, 0], [0, .10, 0]], [.006, .005], st, METAL, 8), ball([0, .125, 0], [.022, .032, .008], st, METAL, 12)])
     if name == "ladoo":
