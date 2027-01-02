@@ -230,6 +230,12 @@ def thing(name):
         m += [tube([[0, .165 - i * .026, 0], [s * (.030 - i * .003), .160 - i * .026, 0], [s * (.052 - i * .006), .138 - i * .026, 0]], [.0045, .0042, .0025], w, SMOOTH, 6) for i in range(5) for s in (-1, 1)]
         m += [tube([[0, .005, 0], [s * .022, -.018, 0], [s * .036, -.045, 0]], [.006, .008, .003], w, SMOOTH, 6) for s in (-1, 1)]
         return join(m).moved(rot(0, 0, -12))
+    if name == "router":                                     # the Wi-Fi box, pulled out of the wall: dark lamps, loose plug
+        w, c = hexc("#F4F2EC"), np.array([[-.085, .0, 0], [-.115, -.03, 0], [-.105, -.10, 0], [-.060, -.135, 0], [-.050, -.19, 0]])
+        m = [box([.22, .085, .035], w, SMOOTH, .25), box([.18, .012, .004], bk, SMOOTH).moved(t=[0, -.018, -.019])] + [ball([-.06 + i * .03, .012, -.019], [.006, .006, .003], hexc("#8A2A22"), SMOOTH, 8) for i in range(5)]
+        m += [tube([[x, .03, .012], [x * 1.25, .19, .012]], [.008, .007], bk, SMOOTH, 8) for x in (-.085, 0, .085)]
+        m += [tube(c, np.full(5, .005), bk, SMOOTH, 8), box([.035, .035, .022], bk, SMOOTH, .3).moved(t=[-.050, -.20, 0])] + [tube([[x, -.215, 0], [x, -.24, 0]], [.003, .003], st, METAL, 6) for x in (-.059, -.041)]
+        return join(m).moved(t=[0, .05, -.01])
     if name == "note":                                       # an invented bank note
         g, dk = hexc("#A9C48A"), hexc("#4E7A46")
         return join([box([.20, .100, .003], dk, SMOOTH), box([.186, .086, .004], g, SMOOTH), box([.150, .008, .005], dk, SMOOTH).moved(t=[0, .030, 0]), box([.150, .008, .005], dk, SMOOTH).moved(t=[0, -.030, 0]), ball([0, 0, -.002], [.020, .020, .003], dk, SMOOTH, 14)]).moved(rot(0, 0, 8), [0, .055, -.01])

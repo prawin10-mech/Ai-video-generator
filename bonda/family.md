@@ -17,12 +17,12 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 4. **దారిలో ఉన్నా!** Nanna tells his friend on the phone "దారిలో ఉన్నా" from his own hall, in his lungi. Bujji plays the horn, Bonda has to be the cow ("అంబా!"), and Amma's voice becomes "రేడియో". Then Amma tells him that the friend is still in bed too. Nanna's idlis are also "దారిలో": on the way from Bonda's mouth to his stomach. Nanna is now "ఆకలిలో". First time we hear the friend (`tel:uncle`); he has no name yet.
 5. **రేపటి నుంచి!** (New Year's Eve) Everybody gives something up "from tomorrow", so today they do twice as much: Nanna eats everything before his diet, Bujji uses the phone until the battery dies, Bonda steals "ఓవర్ టైమ్". Midnight catches Nanna with a ladoo: "పోయిన సంవత్సరం లడ్డూ!" Then Amma gives something up too: "వంట!" Bonda ate the biryani "last year", so his milk comes "next year".
 6. **రిమోట్ ఏది?** The remote is lost in the last over. Under the sofa Nanna finds Bujji's zero in maths and Bujji finds Nanna's secret five hundred; both promise to keep quiet, and Amma hears it. Bonda is sitting on the remote with "నడుం నొప్పి" until Amma says "చేప". It does not work: Amma has put the batteries in the clock. The neighbour (`off:uncle`) shouts "గెలిచాం!" before Nanna sees anything. Bonda's fish is "under the sofa" too: yesterday's bone.
+7. **వైఫై పోయింది!** The Wi-Fi is gone, so Nanna and Bujji have to talk: "నీకు మీసం ఎప్పుడొచ్చింది?" Nanna does not know which class Bujji is in (third). Bonda got fat because "మీరు ఫోన్ చూస్తుంటే నేను ఫ్రిజ్ చూశా". Amma unplugged the router herself, she had been calling them to dinner for an hour. Bonda came the first time and ate it all. The new password is "వస్తున్నా అమ్మా". The neighbour (`off:uncle`) complains that "your Wi-Fi" is not working: Bonda sold him the password for one fish. The new one costs two.
 
 # Next ideas
 
 - Exam marks: Bujji hides his paper, Bonda "helps" by signing it with a paw.
 - Nanna's diet really starts. It lasts eleven seconds, and Bonda is the referee with the time.
-- Wi-Fi is gone. The family has to talk to each other.
 - Nanna forgets the anniversary. Bonda sells him advice for ladoos.
 - Bujji wants a holiday, so he invents a fever. Amma brings the bitter kashayam.
 - Power cut at the best part of the match.
@@ -36,3 +36,4 @@ Voices also ready but not yet seen: `ammamma` (grandmother), `uncle` (neighbour)
 - The friend really comes home, and everybody has to pretend that Nanna is still "on the way".
 - Amma is still on strike from cooking since New Year. The three men hold a meeting about who will ask her first.
 - The wall clock has the remote's batteries, so either the clock or the TV works. The family has to choose.
+- The neighbour pays two fish for the new password, but Amma changes it every day to a job in the house: "గిన్నెలు కడిగా".
