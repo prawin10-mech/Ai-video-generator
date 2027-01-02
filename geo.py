@@ -776,6 +776,28 @@ def sapling(seed=6, height=2.5, twigs=5):
     return join(out)
 
 
+@lru_cache(4)
+def trunk(length=8.6, r=.20, seed=5):
+    """A fallen pine lying along +z from the origin, snow along its top, short broken branches at its sides."""
+    rng = np.random.default_rng(seed)
+    s = np.linspace(0, 1, 40)
+    p = np.stack([.05 * np.sin(s * 5), .03 * np.sin(s * 7), s * length], 1)
+    rad = r * (1.12 - .25 * s)
+    out = [capped(p, rad, np.ones(3) * .85, TREE, 26, .05, 1)]
+    a, u = np.meshgrid(np.linspace(-1, 1, 17), np.linspace(.01, .99, 400), indexing="ij")          # a worn strip of snow
+    wide = .95 * (.75 + .5 * noise(u * 30, a * 0 + 3))
+    R = np.interp(u, s, rad) * 1.03 + .032 * np.clip(1 - a * a, 0, 1) ** .7 * (.5 + noise(u * 70, a * 3 + 9))
+    c = np.stack([np.interp(u, s, p[:, k]) for k in range(3)], -1)
+    out.append(_rough(c + np.stack([np.sin(a * wide) * R, np.cos(a * wide) * R, 0 * a], -1), (.80, .84, .92), 2))
+    for _ in range(13):
+        k, sd = rng.integers(3, 38), rng.choice([-1, 1])
+        d = unit([sd, rng.uniform(-.5, .25), rng.normal(0, .5)])
+        ln = rng.uniform(.25, .7)
+        out.append(tube([p[k], p[k] + d * ln * .6, p[k] + d * ln + [0, -.04, 0]], [.030, .020, .007], np.ones(3) * .8, TREE, 7))
+    m = join(out)
+    return m
+
+
 def scarf(a, b, t=0.):
     """A yellow scarf knotted round a thin tree at a and pulled tight to another one at b. The loose end moves in the wind."""
     a, b = np.asarray(a, float), np.asarray(b, float)
@@ -875,23 +897,59 @@ def recorder(on=True):
 
 
 @lru_cache(4)
-def figure():
-    """Someone in a hooded coat, standing still, arms down. Faces +z."""
+def figure(raised=False):
+    """Someone in a hooded coat, standing still, arms down (raised=True: one hand holds something up in front). Faces +z."""
     def f(P):
         d = _cap(P, (0, 1.02, 0), (0, 1.42, 0), .205, .185)
         d = _smin(d, _cap(P, (0, .72, 0), (0, 1.05, 0), .235, .205), .06)
         d = _smin(d, _cap(P, (0, 1.62, .01), (0, 1.70, .015), .118, .112), .05)
         for s in (-1, 1):
-            d = _smin(d, _cap(P, (s * .20, 1.42, 0), (s * .285, 1.06, .02), .082, .068), .05)
-            d = _smin(d, _cap(P, (s * .285, 1.06, .02), (s * .27, .76, .07), .066, .052), .03)
-            d = _smin(d, _cap(P, (s * .27, .74, .07), (s * .265, .64, .08), .045, .035), .02)
+            if raised and s < 0:
+                d = _smin(d, _cap(P, (-.20, 1.42, 0), (-.30, 1.15, .08), .082, .068), .05)
+                d = _smin(d, _cap(P, (-.30, 1.15, .08), (-.33, 1.25, .36), .066, .052), .03)
+                d = _smin(d, _cap(P, (-.33, 1.26, .39), (-.335, 1.27, .46), .046, .040), .02)
+            else:
+                d = _smin(d, _cap(P, (s * .20, 1.42, 0), (s * .285, 1.06, .02), .082, .068), .05)
+                d = _smin(d, _cap(P, (s * .285, 1.06, .02), (s * .27, .76, .07), .066, .052), .03)
+                d = _smin(d, _cap(P, (s * .27, .74, .07), (s * .265, .64, .08), .045, .035), .02)
             d = _smin(d, _cap(P, (s * .105, .78, 0), (s * .12, .10, 0), .098, .070), .04)
             d = _smin(d, _cap(P, (s * .12, .06, -.03), (s * .13, .05, .13), .062, .052), .03)
         face = np.linalg.norm((P - [0, 1.655, .125]) / [.075, .10, .07], axis=-1) - 1
         return np.maximum(d, -face * .07) + .006 * np.sin(P[..., 1] * 34 + P[..., 0] * 11) * np.sin(P[..., 0] * 27 + P[..., 2] * 19)
-    m = solid(f, (-.45, -.03, -.35), (.45, 1.90, .35), .017, hexc("#30363A") * .75, CLOTH)
+    m = solid(f, (-.45, -.03, -.35), (.45, 1.90, .56 if raised else .35), .017, hexc("#30363A") * .75, CLOTH)
     m.U = np.stack([m.V[..., 0] * 40 + m.V[..., 2] * 40, m.V[..., 1] * 55], -1)
     return m
+
+
+LANTERN = np.array([-.335, 1.085, .47])
+
+
+@lru_cache(2)
+def tomas():
+    """The same coat with the man inside it: an old face and a grey beard, deep in the hood, a lantern in his right hand (its flame is at LANTERN)."""
+    f = figure(True)
+    K = np.array(f.K) * np.array([1.9, 1.7, 1.5])
+    rng = np.random.default_rng(3)
+    skin, grey = hexc("#9A6B50"), hexc("#A8A39A")
+    out = [Mesh(f.V, f.N, K, f.M, f.U), ball([0, 1.665, .060], [.070, .098, .070], skin, SMOOTH, 22), ball([0, 1.660, .134], [.013, .024, .018], skin * .95, SMOOTH, 10)]
+    for s in (-1, 1):
+        out += [ball([s * .027, 1.683, .1215], [.0135, .0075, .006], hexc("#1B1512"), SMOOTH, 8), ball([s * .029, 1.701, .122], [.021, .0060, .010], grey * .6, SNOWM, 8, .5, s),
+                ball([s * .036, 1.655, .105], [.022, .020, .020], skin * 1.05, SMOOTH, 10)]
+    x, y, z = LANTERN
+    iron = hexc("#3A3D40")
+    for h, r in ((-.095, .052), (.085, .046)):
+        out.append(lathe([[.001, h - .010], [r, h - .010], [r + .004, h], [r, h + .010], [.001, h + .014]], iron, SMOOTH, 20).moved(t=LANTERN))
+    for a in np.arange(4) * np.pi / 2 + .5:
+        out.append(tube([[x + .046 * np.cos(a), y - .09, z + .046 * np.sin(a)], [x + .046 * np.cos(a), y + .08, z + .046 * np.sin(a)]], [.0035, .0035], iron, SMOOTH, 6))
+    a = np.linspace(0, np.pi, 12)
+    out.append(tube(np.stack([x + .045 * np.cos(a), y + .09 + .075 * np.sin(a), 0 * a + z], 1), np.full(12, .003), iron, SMOOTH, 6))
+    for _ in range(420):                                     # the beard, lock by lock
+        a, h = rng.uniform(-1.25, 1.25), rng.uniform(0, 1)
+        b = np.array([.064 * np.sin(a), 1.632 - .050 * h + .018 * abs(a), .060 + .066 * np.cos(a)])
+        d = np.array([.25 * np.sin(a) + rng.normal(0, .15), -1, .45 * np.cos(a)])
+        ln = rng.uniform(.030, .060)
+        out.append(tube([b, b + d * ln * .5, b + d * ln + [0, 0, -.006]], [.0052, .0045, .0012], grey * rng.uniform(.55, 1.), CLOTH, 5))
+    return join(out)
 
 
 def _rough(V, col, seed=0):

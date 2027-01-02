@@ -240,7 +240,7 @@ def radio(y):
 
 
 def make(ep, starts, total, path, lines=()):
-    """lines: (film second, sound at 24 kHz, 'near' or 'radio')"""
+    """lines: (film second, sound at 24 kHz, 'near', 'close' (a man beside her), 'away' or 'radio')"""
     k = Track(total, ep["day"])
     scenes = ep["scenes"]
     snow = ep["world"].get("snow", 0) > .3
@@ -265,6 +265,10 @@ def make(ep, starts, total, path, lines=()):
             for i in range(int(L / e)):                      # scoop and throw
                 k.put(k.dry, step(k), a + (i + .30) * e, .40, .1)
                 k.put(k.dry, step(k), a + (i + .66) * e, .16, .4)
+        if b == "log":
+            for i in range(int(L / 1.35)):                   # hands, then the body slides
+                k.put(k.dry, step(k), a + (i + .30) * 1.35, .14, .15)
+                k.put(k.dry, step(k), a + (i + .62) * 1.35, .34, -.05)
         if b == "den" and s.get("poke"):
             for q, v in ((-1.0, .30), (0., .75), (.28, .30)):
                 k.put(k.dry, step(k), a + s["poke"] + q, v, .05)
@@ -345,7 +349,7 @@ def make(ep, starts, total, path, lines=()):
             e = np.sqrt(np.convolve(y ** 2, np.ones(1200) / 1200, "same")) + 1e-5
             y = y * (e / np.percentile(e, 90)).clip(.05) ** -.32               # even out loud and quiet words
         y = y / np.sqrt(np.mean(y[np.abs(y) > np.abs(y).max() * .05] ** 2)) * (.105 if how == "away" else .16)
-        if how not in ("radio", "away"):                       # she is freezing: a faint shiver, and air before each line
+        if how not in ("radio", "away", "close"):                       # she is freezing: a faint shiver, and air before each line
             tt = np.arange(len(y)) / RATE
             y = y * (1 + .035 * np.sin(2 * np.pi * 8.3 * tt + np.sin(tt * 3) * 2))
             b = inhale(k.rng, .30 + .22 * k.rng.random(), .030)

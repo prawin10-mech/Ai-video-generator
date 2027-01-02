@@ -26,6 +26,7 @@ HERE = Path(__file__).parent
 FPS, SUBS, SHUTTER = 24, 4, .5
 END = 2.2                       # seconds of "tomorrow" card
 CAST = dict(mara=("af_heart", .90, "near"), radio=("am_michael", .84, "radio"), man=("am_fenrir", .90, "away"), man2=("bm_george", .84, "away"),           # who: (voice, speed, sound)
+            tomas=("am_michael", .88, "close"),
             whisper=({"af_heart": .55, "af_nicole": .45}, .88, "near"), scared=({"af_heart": .8, "af_nicole": .2}, 1.02, "near"),
             tender=({"af_heart": .8, "af_nicole": .2}, .84, "near"))
 

@@ -109,6 +109,16 @@ def breath(st, t, cold=1.):
     return np.column_stack([p, p, .030 + .10 * u * rng.uniform(.6, 1.3, n), np.tile(c, (n, 1)), np.full(n, al), np.zeros(n)])
 
 
+def puff(q, to, t, k=1.):
+    """Somebody else's breath, leaving a mouth at q towards to. t: seconds since it started."""
+    if not 0 < t < 1.6:
+        return None
+    u, n, d = t / 1.6, 40, G.unit(np.asarray(to, float) * [1, .1, 1])
+    rng = np.random.default_rng(8)
+    p = q + d * (.14 + .55 * u ** .6) + [0, .10 * u, 0] + rng.normal(0, 1, (n, 3)) * (.02 + .10 * u)
+    return np.column_stack([p, p, np.full(n, .05 + .12 * u), np.tile([.10, .075, .055], (n, 1)) * k, np.full(n, .011 * np.sin(np.pi * u) ** .7), np.zeros(n)])
+
+
 def spindrift(W, pos, t, amb, n=420, wind=1.):
     """Loose snow sliding over the ground in the wind."""
     rng = np.random.default_rng(21)
@@ -530,12 +540,14 @@ def watch(W, t, L, who="eyes", n=3, near=(9., 6.), pos=None, yaw=(0, 0), fire=Tr
         if who == "wolf":
             out.append(G.wolf(int(t * (11 if flee else 2.4) + i) % 3).moved(R, q))
         if who == "figure":
-            out[-1] = G.figure().moved(R @ G.rot(0, 0, 2.2 * np.sin(gone * 5.6)), q + [0, .12, 0])
+            out[-1] = (G.tomas() if o.get("tomas") else G.figure()).moved(R @ G.rot(0, 0, 2.2 * np.sin(gone * 5.6)), q + [0, .12, 0])
             if lamp_on is not None:                          # a lantern in his hand lights the snow and his coat
                 on = ease(t, lamp_on, lamp_on + .5) * (1 + .05 * np.sin(t * 13) + .04 * np.sin(t * 21))
-                c = q + G.rot(face) @ [-.34, .72, .22]
-                lamp(out, parts, c, p, on, .045)
+                c = q + ([0, .12, 0] + G.rot(face) @ G.LANTERN if o.get("tomas") else G.rot(face) @ [-.34, .72, .22])
+                lamp(out, parts, c, p, on, .026 if o.get("tomas") else .045)
                 glow = dict(lpos=c, lfix=c, lcol=np.array([1., .55, .22]) * .55 * on, lrad=9.)
+    if who == "figure" and out:                              # puff=(seconds): his breath shows each time
+        parts += [b for b in (puff(q + [0, 1.72, 0], p - q, t - a, 5.) for a in o.get("puff", ())) if b is not None]
     look = firelight(t, .8) if fire else glow
     up = 1. if item_in is None else ease(t, item_in, item_in + .9)
     held = [m.moved(t=[0, -.50 * (1 - up), 0]) for m in held_item(item, t)] if item else []
@@ -571,12 +583,83 @@ def stream(W, t, L, drink=True, item=None, **o):
     return dict(pos=p, ypr=(s[0], -14 - 22 * k + 14 * up + s[1], s[2]), fov=74), held, [], [], {}, {}
 
 
-BEATS = dict(stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream, hide=hide, boil=boil, den=den, dig=dig)
+SCOOT = 1.35                                       # seconds per push along the log
+
+
+def log(W, t, L, bridge=None, span=(.2, .8), pitch=(-30, -20), yaw=(0, 0), height=.74, item="case", **o):
+    """Sit astride the log of bridge=((side, z), (side, z)) and scoot over the water, pushing the case ahead. span: from where to where on the log, 0 to 1."""
+    a, b = bridge_ends(W, bridge)
+    f = G.unit(b - a)
+    way = lambda q: (min(int(q / SCOOT), n) + ease(q % SCOOT, *(.50 * SCOOT, .95 * SCOOT))) / n if q < n * SCOOT else 1.
+    n = max(int(L / SCOOT), 1)
+    mix = lambda q, k: q[0] + (q[1] - q[0]) * k
+    u = (t / SCOOT) % 1 if t < n * SCOOT else 0.
+    reach = ease(u, .02, .32) * (1 - ease(u, .50, .95))     # the hands go first, then the body
+    s, full = sway(t, 1.2, 9), np.linalg.norm(b - a) * (span[1] - span[0]) / n
+    c = a + (b - a) * mix(span, way(t))
+    p = c + [s[0] * .012, height + .03 * bump(u, .45, 1.) + s[3], 0]
+    base = np.degrees(np.arctan2(f[0], f[2]))
+    ypr = (base + mix(yaw, ease(t, 0, L)) + s[0], mix(pitch, ease(t, 0, L)) + s[1] - 2.5 * bump(u, .45, 1.), s[2] * 1.6)
+    R, top = G.rot(*ypr), .215
+    F, held, lead = G.axes(f), [], .42 + reach * full
+    for sd in (-1, 1):
+        q = (c + F @ [sd * .100, top + .062, lead] - p) @ R
+        held.append(G.hand(sd, q, (F @ [-sd * .22, -.10, 1]) @ R, up=(F @ [sd * .45, .9, 0]) @ R, curl=.30, thumb=.5, elbow=[sd * .30, q[1] - .10, .12]))
+    world = [G.case(tag=False).moved(F @ G.rot(5, 0, 1.5 * np.sin(t * 1.9)), c + F @ [.01, top + .135, lead + .24])] if item == "case" else []
+    return dict(pos=p, ypr=ypr, fov=74), held, world, [], {}, {}
+
+
+def bridge_ends(W, br):
+    return [W.at(*q, .10) for q in br]
+
+
+def bridge_mesh(W, br, t, drop=None):
+    """The log over the stream. drop: the second it is pushed off the bank and falls in."""
+    a, b = bridge_ends(W, br)
+    f = b - a
+    if drop is None or t < drop - 1.2:
+        return G.trunk(float(np.linalg.norm(f))).moved(G.axes(f), a), None
+    swing, fall = ease(t, drop - 1.2, drop + .9), ease(t, drop - .15, drop + .30)          # the far end swings off the bank, then drops
+    n, e = np.linalg.norm(f), np.arctan2(f[0], f[2])
+    e = e - .62 * swing
+    b = a + [n * np.sin(e), f[1] - (f[1] + a[1] + .22) * fall, n * np.cos(e)]
+    a = a - [0, .25 * fall, 0]
+    u, drops = t - drop, None
+    if 0 < u < 1.3:
+        rng = np.random.default_rng(77)
+        m = 700
+        k = rng.random(m)
+        v = np.stack([rng.normal(0, .8, m), rng.uniform(.8, 4.2, m), rng.normal(0, .8, m)], 1)
+        q = a + (b - a) * (.45 + .5 * k[:, None])
+        q[:, 1] = -.30
+        g = lambda w: q + v * w + np.array([0, -4.9, 0]) * w * w
+        drops = np.column_stack([g(u), g(max(u - .03, 0)), rng.uniform(.004, .016, m), np.tile([.26, .22, .18], (m, 1)), np.full(m, .7) * np.clip(1.3 - u, 0, 1), np.zeros(m)])
+    return G.trunk(float(np.linalg.norm(f))).moved(G.axes(b - a), a), drops
+
+
+def lantern_man(W, t, L, eye, path, off=None, face=None, lit=1.):
+    """Tomas with his lantern, in any beat. path=((side, z), (side, z)): walks from one to the other. off: the second he puts the lamp out. face: degrees, None looks at her (or where he walks)."""
+    (a, c), (b, d) = path
+    k = t / L
+    q, moving = W.at(a + (b - a) * k, c + (d - c) * k), np.hypot(b - a, d - c) > .3
+    to = W.at(b, d) - W.at(a, c) if moving else np.asarray(eye, float) - q
+    yaw = np.degrees(np.arctan2(to[0], to[2])) if face is None else face
+    st = np.sin(t * 5.6) if moving else .25 * np.sin(t * .9)
+    R = G.rot(yaw, 0, 2.4 * st)
+    q = q + [0, (.03 * abs(st) if moving else 0) - .02, 0]
+    world, parts = [G.tomas().moved(R, q)], []
+    on = lit * (1 + .05 * np.sin(t * 13) + .04 * np.sin(t * 21)) * (1 if off is None else 1 - ease(t, off, off + .15))
+    h = q + R @ G.LANTERN
+    lamp(world, parts, h, eye, on, .026)
+    return world, parts, dict(lpos=h, lfix=h, lcol=np.array([1., .55, .22]) * .55 * on, lrad=9.)
+
+
+BEATS = dict(log=log, stand=stand, wake=wake, walk=walk, strike=strike, campfire=campfire, watch=watch, sky=sky, shelter=shelter, stream=stream, hide=hide, boil=boil, den=den, dig=dig)
 
 
 def frame(W, scene, t, film_t):
     """Run one beat and add light, weather and the moving air around it."""
-    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look", "vo", "said", "late_title", "mood", "scarf", "water", "found")}
+    o = {k: v for k, v in scene.items() if k not in ("beat", "len", "caps", "light", "weather", "add", "clock", "temp", "sfx", "smoke", "look", "vo", "said", "late_title", "mood", "scarf", "water", "found", "man", "drop")}
     cam, held, world, parts, look, post = BEATS[scene["beat"]](W, t, scene["len"], **o)
     if scene.get("scarf"):                                    # ((x, z, up), (x, z, up)): Eli's scarf tied between two points, in any beat
         world = world + [G.scarf(*[W.at(a - float(G.path_x(b)), b, c) for a, b, c in scene["scarf"]], t=film_t)]
@@ -589,6 +672,12 @@ def frame(W, scene, t, film_t):
         X, Z = c[0] + R[0, 0] * u + R[0, 2] * v, c[2] + R[2, 0] * u + R[2, 2] * v
         snow = [G._rough(np.stack([X, W.y(X, Z) + h, Z], -1), (.80, .84, .92), 3)]
         world = world + snow + [G.case(tag=False).moved(R @ G.rot(0, 24, 17), c + [0, .11, 0])]
+    if scene.get("bridge"):                                   # ((side, z), (side, z)): a log over the stream, in any beat; drop: the second it falls in
+        m, q = bridge_mesh(W, scene["bridge"], t, scene.get("drop"))
+        world, parts = world + [m], list(parts) + ([q] if q is not None else [])
+    if scene.get("man"):                                      # Tomas and his lantern, in any beat
+        m, q, g = lantern_man(W, t, scene["len"], cam["pos"], **scene["man"])
+        world, parts, look = world + m, list(parts) + q, {**g, **look}
     li = scene.get("light", "day")
     if isinstance(li, str):
         base, dark = LIGHTS[li](), 1. if li == "night" else .3 if li == "dusk" else 0.

@@ -48,6 +48,8 @@ Also: `item="chocolate"`, `item="mug"`, `glim=(side, z, up, off)` in `stand` is 
 
 Also: `item="tag"` is the case with the tag already facing her, `item="arms"` is both arms raised to look big. `watch` can take `back=True` (look the other way down the trail), `there=True` (they stand there from the start), `item_in`, `leave` (the second wolves bolt or the figure walks off) and `lamp_on` (the second the figure's lantern lights). Sound: shot (one far rifle shot with echo).
 
+Also: `log` is a beat: sit astride a log over the stream and scoot, pushing the case ahead (`bridge`, `span=(from, to)` along the log from 0 to 1, `pitch`, `item=None` for no case). In any scene: `bridge=((side, z), (side, z))` lays the log over the stream, with `drop=` the second it is pushed in, and `man=dict(path=((side, z), (side, z)), off=, face=)` is Tomas with his lantern, standing or walking (`off`: the second the lamp goes out, `face`: degrees, left out he looks at her). `watch` with `who="figure"` can take `tomas=True` (his face shows) and `puff=(seconds)` for his breath. Voice `"tomas"` is a man close by.
+
 Snow blowing over the ground, mist, snow falling off branches, powder from steps, breath, ash, smoke and swaying trees are added by themselves. `look=dict(wind=2.0)` makes the trees move more.
 
 Sounds: motor (close, then switched off), leaves (motor driving away), bubbles, engine, howl, growl, twig, heart, breath, static, owl, boom, riser, splash, strike, ignite. Steps, fire, wind, rain and heartbeat are added by themselves.
